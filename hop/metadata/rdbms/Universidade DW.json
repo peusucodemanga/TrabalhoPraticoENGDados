@@ -1,0 +1,21 @@
+{
+  "rdbms": {
+    "POSTGRESQL": {
+      "databaseName": "${HOP_DW_DATABASE}",
+      "pluginId": "POSTGRESQL",
+      "accessType": 0,
+      "hostname": "${HOP_DW_HOST}",
+      "password": "${HOP_DW_PASSWORD}",
+      "pluginName": "PostgreSQL",
+      "port": "${HOP_DW_PORT}",
+      "username": "${HOP_DW_USER}",
+      "attributes": {
+        "PREFERRED_SCHEMA_NAME": "stg",
+        "SUPPORTS_BOOLEAN_DATA_TYPE": "Y",
+        "EXTRA_OPTION_POSTGRESQL.sslmode": "${HOP_DW_SSLMODE}",
+        "EXTRA_OPTION_POSTGRESQL.sslrootcert": "${HOP_DW_ROOTCERT}"
+      }
+    }
+  },
+  "name": "Universidade DW"
+}

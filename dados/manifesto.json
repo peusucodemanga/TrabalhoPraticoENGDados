@@ -1,0 +1,68 @@
+{
+  "fonte": "Dados UFS / Fundação Universidade Federal de Sergipe",
+  "licenca": "Creative Commons Atribuição",
+  "catalogo": "https://dados.ufs.br/group/ensino",
+  "data_da_coleta": "2026-12-06",
+  "arquivos": [
+    {
+      "arquivo": "unidades.csv",
+      "linhas": 232,
+      "sha256": "547fbeb39bfa5f257b3d5c91a378fa31d2ec1d61faf0dfc7c370f385f09df3c6",
+      "url": "https://dados.ufs.br/dataset/unidades_academicas/resource/uni-csv-unidades-academicas-da-ufs/download/uni-csv-unidades-academicas-da-ufs.csv"
+    },
+    {
+      "arquivo": "componentes.csv",
+      "linhas": 20125,
+      "sha256": "f1e4af55e42640742c1b94ab4f71a3d1834c04fadeee7ca4e9c269c4442aaab8",
+      "url": "https://dados.ufs.br/dataset/componentes_curriculares/resource/com-csv-componentes-curriculares-da-ufs/download/com-csv-componentes-curriculares-da-ufs.csv"
+    },
+    {
+      "arquivo": "docentes.csv",
+      "linhas": 1810,
+      "sha256": "a8464087037484b6898f646fade622badf1b6b3dd2a2286c12307f2be4e49a5c",
+      "url": "https://dados.ufs.br/dataset/docentes/resource/doc-csv-docentes-da-ufs/download/doc-csv-docentes-da-ufs.csv"
+    },
+    {
+      "arquivo": "turmas-2020.csv",
+      "linhas": 11217,
+      "sha256": "634049809bba0839a7bb62d7c5c78237626616a05b68c0e77d505a4faef9849a",
+      "url": "https://dados.ufs.br/dataset/turmas/resource/tur-csv-turmas-de-2020/download/tur-csv-turmas-de-2020.csv"
+    },
+    {
+      "arquivo": "turmas-2021.csv",
+      "linhas": 11406,
+      "sha256": "84c65702e8b26396d5d6e5a8c41ea8137adeb4a806eab7af0a0ed439a6d50358",
+      "url": "https://dados.ufs.br/dataset/turmas/resource/tur-csv-turmas-de-2021/download/tur-csv-turmas-de-2021.csv"
+    },
+    {
+      "arquivo": "turmas-2022.csv",
+      "linhas": 10673,
+      "sha256": "e35729e535406e77a7162f26045d656fa681c760443df727e1d6b510d92ebc28",
+      "url": "https://dados.ufs.br/dataset/turmas/resource/tur-csv-turmas-de-2022/download/tur-csv-turmas-de-2022.csv"
+    },
+    {
+      "arquivo": "turmas-2023.csv",
+      "linhas": 10829,
+      "sha256": "fa8a0beb5db4122bd287f557bb7ef5178ede969b99a8b5048e682710f2819826",
+      "url": "https://dados.ufs.br/dataset/turmas/resource/tur-csv-turmas-de-2023/download/tur-csv-turmas-de-2023.csv"
+    },
+    {
+      "arquivo": "turmas-2024.csv",
+      "linhas": 11955,
+      "sha256": "26948f1343ecdbdb9117720256c615dd7d7ba222b097f0958b0ff2604f954fd7",
+      "url": "https://dados.ufs.br/dataset/turmas/resource/tur-csv-turmas-de-2024/download/tur-csv-turmas-de-2024.csv"
+    },
+    {
+      "arquivo": "turmas-2025.csv",
+      "linhas": 12277,
+      "sha256": "eaf5281114e148f48007b59b7668ad320ef774832048f0d4de02993e3e70669d",
+      "url": "https://dados.ufs.br/dataset/turmas/resource/tur-csv-turmas-de-2025/download/tur-csv-turmas-de-2025.csv"
+    },
+    {
+      "arquivo": "turmas-2026.csv",
+      "linhas": 12505,
+      "sha256": "dce124aab3134ce5aae71c7da110544823bd7dd9af17dbbf143f46fd8a0b2c13",
+      "url": "https://dados.ufs.br/dataset/turmas/resource/tur-csv-turmas-de-2026/download/tur-csv-turmas-de-2026.csv"
+    }
+  ]
+}

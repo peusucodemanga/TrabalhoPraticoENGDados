@@ -1,0 +1,9 @@
+{
+  "metadataBaseFolder": "${PROJECT_HOME}/metadata",
+  "unitTestsBasePath": "${PROJECT_HOME}",
+  "enforcingExecutionInHome": true,
+  "parentProjectName": "",
+  "config": {
+    "variables": []
+  }
+}

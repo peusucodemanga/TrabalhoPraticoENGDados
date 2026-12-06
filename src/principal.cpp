@@ -3,9 +3,11 @@
 #include "integracao.hpp"
 #include "mongo.hpp"
 #include "postgres.hpp"
+#include "ufs.hpp"
 
 #include <algorithm>
 #include <charconv>
+#include <curl/curl.h>
 #include <iostream>
 #include <stdexcept>
 
@@ -20,10 +22,13 @@ using namespace std;
 class Bibliotecas {
 public:
     Bibliotecas() {
+        if (curl_global_init(CURL_GLOBAL_DEFAULT) != CURLE_OK)
+            throw runtime_error("Não foi possível iniciar a biblioteca de download");
         mongoc_init();
     }
     ~Bibliotecas() {
         mongoc_cleanup();
+        curl_global_cleanup();
     }
 };
 
@@ -35,7 +40,11 @@ static void mostrarAjuda() {
         "  iniciar-mongo    Mapeia e importa os dados no MongoDB\n"
         "  iniciar-dw       Instala a área de preparação e o esquema estrela\n"
         "  demonstrar       Demonstra os quatro métodos CRUD em cada tabela solicitada\n"
+        "  baixar-ufs       Atualiza os dez CSVs oficiais\n"
+        "  preparar-fontes  Extrai os dados do PostgreSQL, MongoDB e CSVs\n"
+        "  etl              Extrai as fontes, executa o Hop e confere a carga\n"
         "  conferir-dw      Consulta dimensões, fatos e totais por ano\n"
+        "  interface-hop    Abre o Apache Hop no projeto Universidade\n"
         "  crud             Executa uma operação em um banco\n\n"
         "  universidade crud <pg|mongo> <tabela> <inserir|ler|listar|atualizar|excluir>\n"
         "                [--chave JSON|@arquivo] [--dados JSON|@arquivo] [--limite N]\n";
@@ -93,7 +102,11 @@ static Json executarAplicacao(const Lista& args, const Config& cfg, const Modelo
     if (comando == "iniciar-mongo") return iniciarMongo(cfg, modelo);
     if (comando == "iniciar-dw") return iniciarDw(cfg);
     if (comando == "demonstrar") return demonstrarCrud(cfg, modelo);
+    if (comando == "baixar-ufs") return baixarArquivosUfs(cfg);
+    if (comando == "preparar-fontes") return prepararFontes(cfg, modelo);
+    if (comando == "etl") return executarEtl(cfg, modelo);
     if (comando == "conferir-dw") return conferirDw(cfg);
+    if (comando == "interface-hop") return exibirInterfaceHop(cfg);
     throw runtime_error("Comando desconhecido: " + comando);
 }
 

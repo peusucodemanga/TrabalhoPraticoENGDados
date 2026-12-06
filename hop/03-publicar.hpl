@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pipeline>
+  <info>
+    <name>03 publicar</name>
+    <description>Publica as quatro dimensões e os fatos em uma transação PostgreSQL.</description>
+    <parameters/>
+  </info>
+  <order>
+    <hop><from>Publicar esquema estrela</from><to>Confirmar publicação</to><enabled>Y</enabled></hop>
+  </order>
+  <transform>
+    <name>Publicar esquema estrela</name>
+      <type>TableInput</type>
+      <description></description>
+      <distribute>Y</distribute>
+      <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>Universidade DW</connection>
+      <sql>SELECT dw.publicar() AS fatos_publicados</sql>
+      <limit>0</limit>
+      <lookup></lookup>
+      <execute_each_row>N</execute_each_row>
+      <variables_active>N</variables_active>
+    <GUI><xloc>112</xloc><yloc>144</yloc></GUI>
+  </transform>
+  <transform>
+    <name>Confirmar publicação</name>
+      <type>Dummy</type>
+      <description></description>
+      <distribute>Y</distribute>
+      <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+
+    <GUI><xloc>416</xloc><yloc>144</yloc></GUI>
+  </transform>
+  <transform_error_handling/>
+  <attributes/>
+</pipeline>

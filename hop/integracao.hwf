@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<workflow>
+  <name>Integração Universidade</name>
+  <description>Dimensões, fatos e publicação a partir das fontes extraídas.</description>
+  <parameters/>
+  <actions>
+    <action>
+      <name>Início</name>
+      <type>SPECIAL</type>
+      <xloc>80</xloc>
+      <yloc>144</yloc>
+      <parallel>N</parallel>
+      <repeat>N</repeat><schedulerType>0</schedulerType>
+      <attributes/>
+    </action>
+    <action>
+      <name>Carregar dimensões</name>
+      <type>PIPELINE</type>
+      <xloc>270</xloc>
+      <yloc>144</yloc>
+      <parallel>N</parallel>
+      <filename>${PROJECT_HOME}/01-dimensoes.hpl</filename>
+      <run_configuration>local</run_configuration>
+      <wait_until_finished>Y</wait_until_finished>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>Y</clear_rows>
+      <clear_files>Y</clear_files>
+      <loglevel>Basic</loglevel>
+      <set_logfile>N</set_logfile><parameters><pass_all_parameters>Y</pass_all_parameters></parameters>
+      <attributes/>
+    </action>
+    <action>
+      <name>Carregar fatos</name>
+      <type>PIPELINE</type>
+      <xloc>460</xloc>
+      <yloc>144</yloc>
+      <parallel>N</parallel>
+      <filename>${PROJECT_HOME}/02-fato.hpl</filename>
+      <run_configuration>local</run_configuration>
+      <wait_until_finished>Y</wait_until_finished>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>Y</clear_rows>
+      <clear_files>Y</clear_files>
+      <loglevel>Basic</loglevel>
+      <set_logfile>N</set_logfile><parameters><pass_all_parameters>Y</pass_all_parameters></parameters>
+      <attributes/>
+    </action>
+    <action>
+      <name>Publicar esquema estrela</name>
+      <type>PIPELINE</type>
+      <xloc>650</xloc>
+      <yloc>144</yloc>
+      <parallel>N</parallel>
+      <filename>${PROJECT_HOME}/03-publicar.hpl</filename>
+      <run_configuration>local</run_configuration>
+      <wait_until_finished>Y</wait_until_finished>
+      <exec_per_row>N</exec_per_row>
+      <clear_rows>Y</clear_rows>
+      <clear_files>Y</clear_files>
+      <loglevel>Basic</loglevel>
+      <set_logfile>N</set_logfile><parameters><pass_all_parameters>Y</pass_all_parameters></parameters>
+      <attributes/>
+    </action>
+  </actions>
+  <hops>
+    <hop><from>Início</from><to>Carregar dimensões</to><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>Y</unconditional></hop>
+    <hop><from>Carregar dimensões</from><to>Carregar fatos</to><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
+    <hop><from>Carregar fatos</from><to>Publicar esquema estrela</to><enabled>Y</enabled><evaluation>Y</evaluation><unconditional>N</unconditional></hop>
+  </hops>
+  <notepads/>
+  <attributes/>
+</workflow>

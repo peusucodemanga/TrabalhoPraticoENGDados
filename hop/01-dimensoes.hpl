@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pipeline>
+  <info>
+    <name>01 dimensões</name>
+    <description>Transforma as fontes integradas e carrega os quatro conjuntos de dimensões na área de preparação.</description>
+    <parameters/>
+  </info>
+  <order>
+    <hop><from>Transformar departamento</from><to>Carregar departamento</to><enabled>Y</enabled></hop>
+    <hop><from>Transformar disciplina</from><to>Carregar disciplina</to><enabled>Y</enabled></hop>
+    <hop><from>Transformar professor</from><to>Carregar professor</to><enabled>Y</enabled></hop>
+    <hop><from>Transformar semestre</from><to>Carregar semestre</to><enabled>Y</enabled></hop>
+  </order>
+  <transform>
+    <name>Transformar departamento</name>
+      <type>TableInput</type>
+      <description></description>
+      <distribute>Y</distribute>
+      <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>Universidade DW</connection>
+      <sql>SELECT * FROM stg.v_departamento</sql>
+      <limit>0</limit>
+      <lookup></lookup>
+      <execute_each_row>N</execute_each_row>
+      <variables_active>N</variables_active>
+    <GUI><xloc>112</xloc><yloc>96</yloc></GUI>
+  </transform>
+  <transform>
+    <name>Carregar departamento</name>
+      <type>TableOutput</type>
+      <description></description>
+      <distribute>Y</distribute>
+      <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>Universidade DW</connection>
+      <schema>stg</schema>
+      <table>c_departamento</table>
+      <commit>2000</commit>
+      <truncate>Y</truncate>
+      <use_batch>Y</use_batch>
+      <ignore_errors>N</ignore_errors>
+      <specify_fields>N</specify_fields>
+      <partitioning_enabled>N</partitioning_enabled>
+      <tablename_in_field>N</tablename_in_field>
+      <tablename_in_table>Y</tablename_in_table>
+      <return_keys>N</return_keys>
+    <fields/>
+    <GUI><xloc>416</xloc><yloc>96</yloc></GUI>
+  </transform>
+  <transform>
+    <name>Transformar disciplina</name>
+      <type>TableInput</type>
+      <description></description>
+      <distribute>Y</distribute>
+      <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>Universidade DW</connection>
+      <sql>SELECT * FROM stg.v_disciplina</sql>
+      <limit>0</limit>
+      <lookup></lookup>
+      <execute_each_row>N</execute_each_row>
+      <variables_active>N</variables_active>
+    <GUI><xloc>112</xloc><yloc>208</yloc></GUI>
+  </transform>
+  <transform>
+    <name>Carregar disciplina</name>
+      <type>TableOutput</type>
+      <description></description>
+      <distribute>Y</distribute>
+      <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>Universidade DW</connection>
+      <schema>stg</schema>
+      <table>c_disciplina</table>
+      <commit>2000</commit>
+      <truncate>Y</truncate>
+      <use_batch>Y</use_batch>
+      <ignore_errors>N</ignore_errors>
+      <specify_fields>N</specify_fields>
+      <partitioning_enabled>N</partitioning_enabled>
+      <tablename_in_field>N</tablename_in_field>
+      <tablename_in_table>Y</tablename_in_table>
+      <return_keys>N</return_keys>
+    <fields/>
+    <GUI><xloc>416</xloc><yloc>208</yloc></GUI>
+  </transform>
+  <transform>
+    <name>Transformar professor</name>
+      <type>TableInput</type>
+      <description></description>
+      <distribute>Y</distribute>
+      <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>Universidade DW</connection>
+      <sql>SELECT * FROM stg.v_professor</sql>
+      <limit>0</limit>
+      <lookup></lookup>
+      <execute_each_row>N</execute_each_row>
+      <variables_active>N</variables_active>
+    <GUI><xloc>112</xloc><yloc>320</yloc></GUI>
+  </transform>
+  <transform>
+    <name>Carregar professor</name>
+      <type>TableOutput</type>
+      <description></description>
+      <distribute>Y</distribute>
+      <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>Universidade DW</connection>
+      <schema>stg</schema>
+      <table>c_professor</table>
+      <commit>2000</commit>
+      <truncate>Y</truncate>
+      <use_batch>Y</use_batch>
+      <ignore_errors>N</ignore_errors>
+      <specify_fields>N</specify_fields>
+      <partitioning_enabled>N</partitioning_enabled>
+      <tablename_in_field>N</tablename_in_field>
+      <tablename_in_table>Y</tablename_in_table>
+      <return_keys>N</return_keys>
+    <fields/>
+    <GUI><xloc>416</xloc><yloc>320</yloc></GUI>
+  </transform>
+  <transform>
+    <name>Transformar semestre</name>
+      <type>TableInput</type>
+      <description></description>
+      <distribute>Y</distribute>
+      <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>Universidade DW</connection>
+      <sql>SELECT * FROM stg.v_semestre</sql>
+      <limit>0</limit>
+      <lookup></lookup>
+      <execute_each_row>N</execute_each_row>
+      <variables_active>N</variables_active>
+    <GUI><xloc>112</xloc><yloc>432</yloc></GUI>
+  </transform>
+  <transform>
+    <name>Carregar semestre</name>
+      <type>TableOutput</type>
+      <description></description>
+      <distribute>Y</distribute>
+      <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>Universidade DW</connection>
+      <schema>stg</schema>
+      <table>c_semestre</table>
+      <commit>2000</commit>
+      <truncate>Y</truncate>
+      <use_batch>Y</use_batch>
+      <ignore_errors>N</ignore_errors>
+      <specify_fields>N</specify_fields>
+      <partitioning_enabled>N</partitioning_enabled>
+      <tablename_in_field>N</tablename_in_field>
+      <tablename_in_table>Y</tablename_in_table>
+      <return_keys>N</return_keys>
+    <fields/>
+    <GUI><xloc>416</xloc><yloc>432</yloc></GUI>
+  </transform>
+  <transform_error_handling/>
+  <attributes/>
+</pipeline>

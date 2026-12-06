@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pipeline>
+  <info>
+    <name>02 fato</name>
+    <description>Integra turmas, docentes, dimensões e métricas no grão turma por docente.</description>
+    <parameters/>
+  </info>
+  <order>
+    <hop><from>Integrar turmas e calcular métricas</from><to>Carregar fatos preparados</to><enabled>Y</enabled></hop>
+  </order>
+  <transform>
+    <name>Integrar turmas e calcular métricas</name>
+      <type>TableInput</type>
+      <description></description>
+      <distribute>Y</distribute>
+      <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>Universidade DW</connection>
+      <sql>SELECT * FROM stg.v_fato</sql>
+      <limit>0</limit>
+      <lookup></lookup>
+      <execute_each_row>N</execute_each_row>
+      <variables_active>N</variables_active>
+    <GUI><xloc>112</xloc><yloc>144</yloc></GUI>
+  </transform>
+  <transform>
+    <name>Carregar fatos preparados</name>
+      <type>TableOutput</type>
+      <description></description>
+      <distribute>Y</distribute>
+      <copies>1</copies>
+    <partitioning><method>none</method><schema_name/></partitioning>
+    <connection>Universidade DW</connection>
+      <schema>stg</schema>
+      <table>c_fato</table>
+      <commit>2000</commit>
+      <truncate>Y</truncate>
+      <use_batch>Y</use_batch>
+      <ignore_errors>N</ignore_errors>
+      <specify_fields>N</specify_fields>
+      <partitioning_enabled>N</partitioning_enabled>
+      <tablename_in_field>N</tablename_in_field>
+      <tablename_in_table>Y</tablename_in_table>
+      <return_keys>N</return_keys>
+    <fields/>
+    <GUI><xloc>416</xloc><yloc>144</yloc></GUI>
+  </transform>
+  <transform_error_handling/>
+  <attributes/>
+</pipeline>
