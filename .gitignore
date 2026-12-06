@@ -1,0 +1,7 @@
+.env
+build/
+hop/.runtime/
+dados/*.csv
+dados/*.part
+*.log
+*.pem
