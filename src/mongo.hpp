@@ -23,7 +23,9 @@ class Mongo {
     Json executarTransacao(const std::function<Json()>& acao);
     Json ajustarTipos(const Texto& tabela, Json linha) const;
     void conferirReferencias(const Texto& tabela, const Json& linha);
+    void ajustarReferencias(const Texto& tabela, const Json& anterior, const Json& novo);
     void avancarContador(const Texto& tabela, const Json& valor);
+    Json proximoIdentificador(const Texto& tabela);
     void configurarColecoes();
 
 public:
@@ -31,6 +33,7 @@ public:
     std::set<Texto> listarColecoes();
     void lerInstantaneo(const std::function<void()>& acao);
     Json buscar(const Texto& nome, const Json& filtro = Json::object(), const Json& configuracao = Json::object());
+    Json executarCrud(const Operacao& op);
     Json importar(const std::map<Texto, Json>& dados);
 };
 

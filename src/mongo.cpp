@@ -45,6 +45,17 @@ static Json decodificarBson(const bson_t* doc) {
     return Json::parse(texto.get(), texto.get() + tamanho);
 }
 
+static Json limparRetorno(Json linha) {
+    linha = omitirCamposPrivados(std::move(linha));
+    if (linha.is_object()) {
+        for (auto& valor : linha) {
+            if (valor.is_object() && valor.contains("$date") && valor["$date"].is_string())
+                valor = valor["$date"].get<Texto>().substr(0, 10);
+        }
+    }
+    return linha;
+}
+
 Mongo::Mongo(const Config& cfg, const Modelo& m)
     : modelo(m), cliente(nullptr, mongoc_client_destroy), banco(cfg.obter("MONGO_DB", "universidade")) {
     const auto endereco = cfg.exigir("MONGO_URI");
@@ -266,9 +277,95 @@ void Mongo::conferirReferencias(const Texto& nome, const Json& linha) {
     }
 }
 
+void Mongo::ajustarReferencias(const Texto& nome, const Json& anterior, const Json& novo) {
+    const auto& pk = modelo.tabela(nome).pk;
+    if (!novo.is_null() && selecionar(anterior, pk) == selecionar(novo, pk)) return;
+    for (const auto& ref : modelo.referencias) {
+        if (ref.pai != nome) continue;
+        auto filtro = Json::object();
+        auto mudanca = Json::object();
+        for (std::size_t i = 0; i < pk.size(); ++i) {
+            filtro[ref.colunas[i]] = anterior.at(pk[i]);
+            mudanca[ref.colunas[i]] = novo.is_null() ? Json(nullptr) : novo.at(pk[i]);
+        }
+        if (!novo.is_null()) {
+            escrever(ref.filha, "atualizar", filtro, {{"$set", mudanca}}, true);
+        } else if (ref.apagar == "cascata") {
+            for (const auto& dependente : buscar(ref.filha, filtro)) {
+                ajustarReferencias(ref.filha, dependente, nullptr);
+                escrever(ref.filha, "excluir", {{"_id", dependente.at("_id")}}, Json::object());
+            }
+        } else if (ref.apagar == "nulo") {
+            const auto& chaveFilha = modelo.tabela(ref.filha).pk;
+            const bool tocaChave = std::any_of(ref.colunas.begin(), ref.colunas.end(),
+                [&](const Texto& campo) {
+                    return std::find(chaveFilha.begin(), chaveFilha.end(), campo) != chaveFilha.end();
+                });
+            if (tocaChave && !buscar(ref.filha, filtro, {{"limit", 1}}).empty())
+                throw std::runtime_error("Exclusão impedida: a referência em " + ref.filha + " integra a chave primária");
+            escrever(ref.filha, "atualizar", filtro, {{"$set", mudanca}}, true);
+        } else if (!buscar(ref.filha, filtro, {{"limit", 1}}).empty()) {
+            throw std::runtime_error("Exclusão impedida por uma referência em " + ref.filha);
+        }
+    }
+}
+
 void Mongo::avancarContador(const Texto& tabela, const Json& valor) {
     if (!valor.is_null())
         escrever("_controle", "atualizar", {{"_id", tabela}}, {{"$max", {{"ultimo", valor}}}}, false, true);
+}
+
+Json Mongo::proximoIdentificador(const Texto& tabela) {
+    const auto chave = Json{{"_id", tabela}};
+    escrever("_controle", "atualizar", chave, {{"$inc", {{"ultimo", 1}}}}, false, true);
+    return buscar("_controle", chave).front().at("ultimo");
+}
+
+Json Mongo::executarCrud(const Operacao& op) {
+    const auto& meta = modelo.tabela(op.tabela);
+    modelo.conferirColunas(op.tabela, op.dados, false);
+    if (op.acao != "inserir" && op.acao != "listar") modelo.conferirColunas(op.tabela, op.chave, true);
+    const auto chave = ajustarTipos(op.tabela, op.chave);
+    const auto dados = ajustarTipos(op.tabela, op.dados);
+    if (op.acao == "listar") {
+        auto ordem = Json::object();
+        for (const auto& k : meta.pk) ordem[k] = 1;
+        auto linhas = buscar(op.tabela, Json::object(), {{"sort", ordem}, {"limit", op.limite}});
+        for (auto& linha : linhas) linha = limparRetorno(std::move(linha));
+        return linhas;
+    }
+    if (op.acao == "ler") {
+        const auto linhas = buscar(op.tabela, chave, {{"limit", 1}});
+        return linhas.empty() ? Json(nullptr) : limparRetorno(linhas.front());
+    }
+    return executarTransacao([&]() -> Json {
+        if (op.acao == "inserir") {
+            auto linha = dados;
+            if (!meta.gerado.empty()) {
+                if (!linha.contains(meta.gerado)) linha[meta.gerado] = proximoIdentificador(op.tabela);
+                else avancarContador(op.tabela, linha.at(meta.gerado));
+            }
+            conferirReferencias(op.tabela, linha);
+            escrever(op.tabela, "inserir", Json::object(), linha);
+            return limparRetorno(buscar(op.tabela, selecionar(linha, meta.pk), {{"limit", 1}}).front());
+        }
+        const auto linhas = buscar(op.tabela, chave, {{"limit", 1}});
+        if (linhas.empty()) return nullptr;
+        const auto& antiga = linhas.front();
+        const auto porId = Json{{"_id", antiga.at("_id")}};
+        if (op.acao == "atualizar") {
+            auto novo = antiga;
+            novo.update(dados);
+            conferirReferencias(op.tabela, novo);
+            if (!meta.gerado.empty()) avancarContador(op.tabela, novo.at(meta.gerado));
+            escrever(op.tabela, "atualizar", porId, {{"$set", dados}});
+            ajustarReferencias(op.tabela, antiga, novo);
+            return limparRetorno(buscar(op.tabela, porId, {{"limit", 1}}).front());
+        }
+        ajustarReferencias(op.tabela, antiga, nullptr);
+        escrever(op.tabela, "excluir", porId, Json::object());
+        return limparRetorno(antiga);
+    });
 }
 
 void Mongo::configurarColecoes() {

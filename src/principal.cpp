@@ -32,7 +32,7 @@ static void mostrarAjuda() {
         "  iniciar-mongo    Mapeia e importa os dados no MongoDB\n"
         "  demonstrar       Demonstra os quatro métodos CRUD em cada tabela solicitada\n"
         "  crud             Executa uma operação em um banco\n\n"
-        "  universidade crud pg <tabela> <inserir|ler|listar|atualizar|excluir>\n"
+        "  universidade crud <pg|mongo> <tabela> <inserir|ler|listar|atualizar|excluir>\n"
         "                [--chave JSON|@arquivo] [--dados JSON|@arquivo] [--limite N]\n";
 }
 
@@ -45,11 +45,12 @@ static Json lerObjeto(const Texto& entrada, const fs::path& raiz) {
 static Operacao lerOperacao(const Lista& args, const fs::path& raiz) {
     static const std::map<Texto, Lista> tabelasCrud{
         {"pg", {"usuario", "professor", "leciona", "turma"}},
+        {"mongo", {"usuario", "estudante", "vinculo", "curso"}}
     };
     static const Lista acoes{"inserir", "ler", "listar", "atualizar", "excluir"};
     if (args.size() < 4) throw std::runtime_error("Informe banco, tabela e operação no CRUD");
     const auto banco = tabelasCrud.find(args[1]);
-    if (banco == tabelasCrud.end()) throw std::runtime_error("Informe pg como banco");
+    if (banco == tabelasCrud.end()) throw std::runtime_error("Escolha pg ou mongo");
     if (std::find(banco->second.begin(), banco->second.end(), args[2]) == banco->second.end())
         throw std::runtime_error("Tabelas deste CRUD: " + juntar(banco->second, ", "));
     if (std::find(acoes.begin(), acoes.end(), args[3]) == acoes.end()) throw std::runtime_error("Operação desconhecida");
@@ -79,7 +80,8 @@ static Json executarAplicacao(const Lista& args, const Config& cfg, const Modelo
     const auto& comando = args.front();
     if (comando == "crud") {
         const auto op = lerOperacao(args, cfg.raiz);
-        return Postgres(cfg.exigir("PG_DSN")).executarCrud(modelo, op);
+        if (args[1] == "pg") return Postgres(cfg.exigir("PG_DSN")).executarCrud(modelo, op);
+        return Mongo(cfg, modelo).executarCrud(op);
     }
     if (args.size() != 1) throw std::runtime_error("Este comando não aceita argumentos extras");
     if (comando == "iniciar-pg") return iniciarPostgres(cfg);
