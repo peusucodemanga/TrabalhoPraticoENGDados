@@ -1,4 +1,5 @@
 #include "demonstracao.hpp"
+#include "mongo.hpp"
 #include "postgres.hpp"
 
 #include <stdexcept>
@@ -20,6 +21,16 @@ static const std::vector<ExemploCrud> exemplosPostgres = {
     {"turma", {{"id_turma", 98001}}, {{"cod_disc", "COMP0311"}, {"numero", 98001}, {"ano", 2019}, {"semestre", 1}},
         {{"numero", 98002}}},
     {"leciona", {{"id_turma", 98001}, {"mat_professor", "DEMO001"}}, Json::object(), {{"mat_professor", "P200"}}},
+};
+
+static const std::vector<ExemploCrud> exemplosMongo = {
+    {"usuario", {{"cpf", 98000000002LL}}, {{"nome", "Discente da demonstração"}}, {{"nome", "Discente revisado"}}},
+    {"estudante", {{"mat_estudante", "DEMO002"}},
+        {{"cpf", 98000000002LL}, {"mc", 7}, {"ano_ingresso", 2026}}, {{"mc", 8}}},
+    {"curso", {{"idcurso", -98001}}, {{"nome", "Curso da demonstração"}, {"turno", "Noturno"}, {"nivel", "Graduação"}},
+        {{"turno", "Vespertino"}}},
+    {"vinculo", {{"idvinculo", -98001}}, {{"mat_estudante", "DEMO002"}, {"curso", -98001}, {"status", "Ativo"}},
+        {{"status", "Formando"}}},
 };
 
 static Json obterNovaChave(const ExemploCrud& exemplo) {
@@ -80,8 +91,11 @@ static Json executarExemplos(const Crud& executarCrud, const std::vector<Exemplo
 
 Json demonstrarCrud(const Config& cfg, const Modelo& modelo) {
     Postgres pg(cfg.exigir("PG_DSN"));
+    Mongo mongo(cfg, modelo);
     const auto pgCrud = [&](const Operacao& op) { return pg.executarCrud(modelo, op); };
-    return {{"PostgreSQL", executarExemplos(pgCrud, exemplosPostgres)}};
+    const auto mongoCrud = [&](const Operacao& op) { return mongo.executarCrud(op); };
+    return {{"PostgreSQL", executarExemplos(pgCrud, exemplosPostgres)},
+            {"MongoDB", executarExemplos(mongoCrud, exemplosMongo)}};
 }
 
 } // namespace uni
