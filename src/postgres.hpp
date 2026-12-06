@@ -6,9 +6,11 @@
 
 namespace uni {
 
+using std::unique_ptr;
+
 class Postgres {
-    using Conexao = std::unique_ptr<PGconn, decltype(&PQfinish)>;
-    using Resultado = std::unique_ptr<PGresult, decltype(&PQclear)>;
+    using Conexao = unique_ptr<PGconn, decltype(&PQfinish)>;
+    using Resultado = unique_ptr<PGresult, decltype(&PQclear)>;
     Conexao banco;
     Resultado consultar(const Texto& comando, const Lista& argumentos = {});
 public:
@@ -18,7 +20,7 @@ public:
     Texto identificador(const Texto& nome);
     Texto literal(const Texto& valor);
     Json executarCrud(const Modelo& modelo, const Operacao& op);
-    void copiar(const Texto& comando, const std::function<void(const std::function<void(const Lista&)>&)>& fornecer);
+    void copiar(const Texto& comando, const function<void(const function<void(const Lista&)>&)>& fornecer);
 };
 
 class Transacao {
@@ -33,6 +35,6 @@ public:
 };
 
 Json iniciarPostgres(const Config& cfg);
-std::map<Texto, Texto> obterParametrosPostgres(const Texto& dsn);
+map<Texto, Texto> obterParametrosPostgres(const Texto& dsn);
 
 } // namespace uni

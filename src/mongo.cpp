@@ -11,13 +11,15 @@
 
 namespace uni {
 
-using DocumentoBson = std::unique_ptr<bson_t, decltype(&bson_destroy)>;
-using SessaoMongo = std::unique_ptr<mongoc_client_session_t, decltype(&mongoc_client_session_destroy)>;
+using namespace std;
 
-class FalhaMongo : public std::runtime_error {
+using DocumentoBson = unique_ptr<bson_t, decltype(&bson_destroy)>;
+using SessaoMongo = unique_ptr<mongoc_client_session_t, decltype(&mongoc_client_session_destroy)>;
+
+class FalhaMongo : public runtime_error {
 public:
     FalhaMongo(const bson_error_t& falha, const bson_t* documento)
-        : std::runtime_error(falha.message), erro(falha), resposta(documento ? bson_copy(documento) : nullptr, bson_destroy) {}
+        : runtime_error(falha.message), erro(falha), resposta(documento ? bson_copy(documento) : nullptr, bson_destroy) {}
     bson_error_t erro;
     DocumentoBson resposta;
 };
@@ -38,15 +40,15 @@ static DocumentoBson codificarBson(const auto& dados) {
 }
 
 static Json decodificarBson(const bson_t* doc) {
-    std::size_t tamanho = 0;
-    const std::unique_ptr<char, decltype(&bson_free)> texto(
+    size_t tamanho = 0;
+    const unique_ptr<char, decltype(&bson_free)> texto(
         bson_as_relaxed_extended_json(doc, &tamanho), bson_free);
-    if (!texto) throw std::runtime_error("Documento BSON inválido");
+    if (!texto) throw runtime_error("Documento BSON inválido");
     return Json::parse(texto.get(), texto.get() + tamanho);
 }
 
 static Json limparRetorno(Json linha) {
-    linha = omitirCamposPrivados(std::move(linha));
+    linha = omitirCamposPrivados(move(linha));
     if (linha.is_object()) {
         for (auto& valor : linha) {
             if (valor.is_object() && valor.contains("$date") && valor["$date"].is_string())
@@ -60,13 +62,13 @@ Mongo::Mongo(const Config& cfg, const Modelo& m)
     : modelo(m), cliente(nullptr, mongoc_client_destroy), banco(cfg.obter("MONGO_DB", "universidade")) {
     const auto endereco = cfg.exigir("MONGO_URI");
     bson_error_t erro{};
-    const std::unique_ptr<mongoc_uri_t, decltype(&mongoc_uri_destroy)> uri(
+    const unique_ptr<mongoc_uri_t, decltype(&mongoc_uri_destroy)> uri(
         mongoc_uri_new_with_error(endereco.c_str(), &erro), mongoc_uri_destroy);
-    if (!uri) throw std::runtime_error("MONGO_URI inválida");
+    if (!uri) throw runtime_error("MONGO_URI inválida");
     if (!mongoc_uri_has_option(uri.get(), MONGOC_URI_SERVERSELECTIONTIMEOUTMS))
         mongoc_uri_set_option_as_int32(uri.get(), MONGOC_URI_SERVERSELECTIONTIMEOUTMS, 8000);
     cliente.reset(mongoc_client_new_from_uri_with_error(uri.get(), &erro));
-    if (!cliente) throw std::runtime_error("O driver não conseguiu inicializar a conexão MongoDB");
+    if (!cliente) throw runtime_error("O driver não conseguiu inicializar a conexão MongoDB");
 }
 
 Mongo::Colecao Mongo::abrirColecao(const Texto& nome) {
@@ -81,14 +83,14 @@ Mongo::Documento Mongo::opcoes(const Json& configuracao) {
     return doc;
 }
 
-std::set<Texto> Mongo::listarColecoes() {
-    const std::unique_ptr<mongoc_database_t, decltype(&mongoc_database_destroy)> base(
+set<Texto> Mongo::listarColecoes() {
+    const unique_ptr<mongoc_database_t, decltype(&mongoc_database_destroy)> base(
         mongoc_client_get_database(cliente.get(), banco.c_str()), mongoc_database_destroy);
     bson_error_t erro{};
-    const std::unique_ptr<char*, decltype(&bson_strfreev)> nomes(
+    const unique_ptr<char*, decltype(&bson_strfreev)> nomes(
         mongoc_database_get_collection_names_with_opts(base.get(), nullptr, &erro), bson_strfreev);
     if (!nomes) throw FalhaMongo(erro, nullptr);
-    std::set<Texto> resultado;
+    set<Texto> resultado;
     for (auto** atual = nomes.get(); *atual; ++atual) resultado.emplace(*atual);
     return resultado;
 }
@@ -97,7 +99,7 @@ Json Mongo::buscar(const Texto& nome, const Json& filtro, const Json& configurac
     const auto colecao = abrirColecao(nome);
     const auto selecao = codificarBson(filtro);
     const auto op = opcoes(configuracao);
-    const std::unique_ptr<mongoc_cursor_t, decltype(&mongoc_cursor_destroy)> cursor(
+    const unique_ptr<mongoc_cursor_t, decltype(&mongoc_cursor_destroy)> cursor(
         mongoc_collection_find_with_opts(colecao.get(), selecao.get(), op.get(), nullptr), mongoc_cursor_destroy);
     const bson_t* doc = nullptr;
     auto encontrados = Json::array();
@@ -136,18 +138,18 @@ void Mongo::executarComando(const nlohmann::ordered_json& comando) {
         throw FalhaMongo(erro, &resposta.valor);
 }
 
-Json Mongo::executarTransacao(const std::function<Json()>& acao) {
+Json Mongo::executarTransacao(const function<Json()>& acao) {
     bson_error_t erro{};
     const SessaoMongo transacao(mongoc_client_start_session(cliente.get(), nullptr, &erro), mongoc_client_session_destroy);
     if (!transacao) throw FalhaMongo(erro, nullptr);
-    const std::function<Json()> alterar = [&] {
+    const function<Json()> alterar = [&] {
         escrever("_controle", "atualizar", {{"_id", "integridade"}}, {{"$inc", {{"versao", 1}}}});
         return acao();
     };
     struct Contexto {
-        const std::function<Json()>& acao;
+        const function<Json()>& acao;
         Json valor;
-        std::exception_ptr falha;
+        exception_ptr falha;
     };
     Contexto contexto{alterar, nullptr, nullptr};
     sessao = transacao.get();
@@ -158,20 +160,20 @@ Json Mongo::executarTransacao(const std::function<Json()>& acao) {
             c.valor = c.acao();
             return true;
         } catch (const FalhaMongo& erroMongo) {
-            c.falha = std::current_exception();
+            c.falha = current_exception();
             *erroCb = erroMongo.erro;
             if (erroMongo.resposta) *resposta = bson_copy(erroMongo.resposta.get());
-        } catch (const std::exception& erroLocal) {
-            c.falha = std::current_exception();
+        } catch (const exception& erroLocal) {
+            c.falha = current_exception();
             bson_set_error(erroCb, MONGOC_ERROR_CLIENT, 1, "%s", erroLocal.what());
         }
         return false;
     };
-    const auto op = std::unique_ptr<mongoc_transaction_opt_t, decltype(&mongoc_transaction_opts_destroy)>(
+    const auto op = unique_ptr<mongoc_transaction_opt_t, decltype(&mongoc_transaction_opts_destroy)>(
         mongoc_transaction_opts_new(), mongoc_transaction_opts_destroy);
-    const auto leitura = std::unique_ptr<mongoc_read_concern_t, decltype(&mongoc_read_concern_destroy)>(
+    const auto leitura = unique_ptr<mongoc_read_concern_t, decltype(&mongoc_read_concern_destroy)>(
         mongoc_read_concern_new(), mongoc_read_concern_destroy);
-    const auto escrita = std::unique_ptr<mongoc_write_concern_t, decltype(&mongoc_write_concern_destroy)>(
+    const auto escrita = unique_ptr<mongoc_write_concern_t, decltype(&mongoc_write_concern_destroy)>(
         mongoc_write_concern_new(), mongoc_write_concern_destroy);
     mongoc_read_concern_set_level(leitura.get(), "snapshot");
     mongoc_write_concern_set_wmajority(escrita.get(), 10000);
@@ -181,14 +183,14 @@ Json Mongo::executarTransacao(const std::function<Json()>& acao) {
     const auto ok = mongoc_client_session_with_transaction(sessao, rotina, op.get(), &contexto, &resposta.valor, &erro);
     sessao = nullptr;
     if (!ok) {
-        if (contexto.falha) std::rethrow_exception(contexto.falha);
+        if (contexto.falha) rethrow_exception(contexto.falha);
         throw FalhaMongo(erro, &resposta.valor);
     }
     return contexto.valor;
 }
 
-void Mongo::lerInstantaneo(const std::function<void()>& acao) {
-    const std::unique_ptr<mongoc_session_opt_t, decltype(&mongoc_session_opts_destroy)> op(
+void Mongo::lerInstantaneo(const function<void()>& acao) {
+    const unique_ptr<mongoc_session_opt_t, decltype(&mongoc_session_opts_destroy)> op(
         mongoc_session_opts_new(), mongoc_session_opts_destroy);
     mongoc_session_opts_set_snapshot(op.get(), true);
     bson_error_t erro{};
@@ -205,26 +207,26 @@ void Mongo::lerInstantaneo(const std::function<void()>& acao) {
 }
 
 static bool contemTipo(const Json& tipos, const char* tipo) {
-    return std::find(tipos.begin(), tipos.end(), tipo) != tipos.end();
+    return find(tipos.begin(), tipos.end(), tipo) != tipos.end();
 }
 
-static std::int64_t lerInteiro(const Json& valor) {
+static int64_t lerInteiro(const Json& valor) {
     if (valor.is_number_unsigned()) {
-        const auto n = valor.get<std::uint64_t>();
-        if (n <= static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()))
-            return static_cast<std::int64_t>(n);
+        const auto n = valor.get<uint64_t>();
+        if (n <= static_cast<uint64_t>(numeric_limits<int64_t>::max()))
+            return static_cast<int64_t>(n);
     } else if (valor.is_number_integer()) {
-        return valor.get<std::int64_t>();
+        return valor.get<int64_t>();
     } else if (valor.is_string()) {
         const auto texto = valor.get<Texto>();
-        std::int64_t convertido;
-        const auto resultado = std::from_chars(texto.data(), texto.data() + texto.size(), convertido);
-        if (resultado.ec == std::errc{} && resultado.ptr == texto.data() + texto.size()) return convertido;
+        int64_t convertido;
+        const auto resultado = from_chars(texto.data(), texto.data() + texto.size(), convertido);
+        if (resultado.ec == errc{} && resultado.ptr == texto.data() + texto.size()) return convertido;
     } else if (valor.is_number_float()) {
         const auto n = valor.get<double>();
-        if (n == std::trunc(n) && n >= -0x1p63 && n < 0x1p63) return static_cast<std::int64_t>(n);
+        if (n == trunc(n) && n >= -0x1p63 && n < 0x1p63) return static_cast<int64_t>(n);
     }
-    throw std::runtime_error("Informe um inteiro válido");
+    throw runtime_error("Informe um inteiro válido");
 }
 
 Json Mongo::ajustarTipos(const Texto& nome, Json linha) const {
@@ -235,27 +237,27 @@ Json Mongo::ajustarTipos(const Texto& nome, Json linha) const {
         if (contemTipo(tipos, "int")) {
             valor = lerInteiro(valor);
         } else if (contemTipo(tipos, "double")) {
-            if (!valor.is_number()) throw std::runtime_error("Informe um número em " + campo);
+            if (!valor.is_number()) throw runtime_error("Informe um número em " + campo);
             valor = valor.get<double>();
         } else if (contemTipo(tipos, "date")) {
-            if (!valor.is_string()) throw std::runtime_error("Informe a data como AAAA-MM-DD");
+            if (!valor.is_string()) throw runtime_error("Informe a data como AAAA-MM-DD");
             const auto data = valor.get<Texto>();
             if (data.size() != 10 || data[4] != '-' || data[7] != '-' ||
                 data.find_first_not_of("0123456789-") != Texto::npos)
-                throw std::runtime_error("Informe a data como AAAA-MM-DD");
-            const auto ano = std::stoi(data.substr(0, 4));
-            const auto mes = std::stoi(data.substr(5, 2));
-            const auto dia = std::stoi(data.substr(8, 2));
-            const auto calendario = std::chrono::year_month_day(std::chrono::year(ano),
-                std::chrono::month(static_cast<unsigned>(mes)), std::chrono::day(static_cast<unsigned>(dia)));
-            if (ano < 1 || !calendario.ok()) throw std::runtime_error("Data inválida em " + campo);
+                throw runtime_error("Informe a data como AAAA-MM-DD");
+            const auto ano = stoi(data.substr(0, 4));
+            const auto mes = stoi(data.substr(5, 2));
+            const auto dia = stoi(data.substr(8, 2));
+            const auto calendario = chrono::year_month_day(chrono::year(ano),
+                chrono::month(static_cast<unsigned>(mes)), chrono::day(static_cast<unsigned>(dia)));
+            if (ano < 1 || !calendario.ok()) throw runtime_error("Data inválida em " + campo);
             valor = {{"$date", data + "T00:00:00.000Z"}};
         } else if (contemTipo(tipos, "string")) {
-            if (!valor.is_string()) throw std::runtime_error("Informe um texto em " + campo);
+            if (!valor.is_string()) throw runtime_error("Informe um texto em " + campo);
         } else if (contemTipo(tipos, "array")) {
-            if (!valor.is_array() || std::any_of(valor.begin(), valor.end(),
+            if (!valor.is_array() || any_of(valor.begin(), valor.end(),
                 [](const Json& item) { return !item.is_string() && !item.is_null(); }))
-                throw std::runtime_error("Informe uma lista de textos em " + campo);
+                throw runtime_error("Informe uma lista de textos em " + campo);
         }
     }
     return linha;
@@ -266,14 +268,14 @@ void Mongo::conferirReferencias(const Texto& nome, const Json& linha) {
         if (ref.filha != nome) continue;
         const auto& pk = modelo.tabela(ref.pai).pk;
         auto chave = Json::object();
-        for (std::size_t i = 0; i < ref.colunas.size(); ++i) {
+        for (size_t i = 0; i < ref.colunas.size(); ++i) {
             const auto campo = linha.value(ref.colunas[i], Json(nullptr));
             if (campo.is_null()) break;
             chave[pk[i]] = campo;
         }
         if (chave.size() != pk.size()) continue;
         if (buscar(ref.pai, chave, {{"limit", 1}}).empty())
-            throw std::runtime_error("Referência inválida em " + nome + "." + juntar(ref.colunas, ", "));
+            throw runtime_error("Referência inválida em " + nome + "." + juntar(ref.colunas, ", "));
     }
 }
 
@@ -284,7 +286,7 @@ void Mongo::ajustarReferencias(const Texto& nome, const Json& anterior, const Js
         if (ref.pai != nome) continue;
         auto filtro = Json::object();
         auto mudanca = Json::object();
-        for (std::size_t i = 0; i < pk.size(); ++i) {
+        for (size_t i = 0; i < pk.size(); ++i) {
             filtro[ref.colunas[i]] = anterior.at(pk[i]);
             mudanca[ref.colunas[i]] = novo.is_null() ? Json(nullptr) : novo.at(pk[i]);
         }
@@ -297,15 +299,15 @@ void Mongo::ajustarReferencias(const Texto& nome, const Json& anterior, const Js
             }
         } else if (ref.apagar == "nulo") {
             const auto& chaveFilha = modelo.tabela(ref.filha).pk;
-            const bool tocaChave = std::any_of(ref.colunas.begin(), ref.colunas.end(),
+            const bool tocaChave = any_of(ref.colunas.begin(), ref.colunas.end(),
                 [&](const Texto& campo) {
-                    return std::find(chaveFilha.begin(), chaveFilha.end(), campo) != chaveFilha.end();
+                    return find(chaveFilha.begin(), chaveFilha.end(), campo) != chaveFilha.end();
                 });
             if (tocaChave && !buscar(ref.filha, filtro, {{"limit", 1}}).empty())
-                throw std::runtime_error("Exclusão impedida: a referência em " + ref.filha + " integra a chave primária");
+                throw runtime_error("Exclusão impedida: a referência em " + ref.filha + " integra a chave primária");
             escrever(ref.filha, "atualizar", filtro, {{"$set", mudanca}}, true);
         } else if (!buscar(ref.filha, filtro, {{"limit", 1}}).empty()) {
-            throw std::runtime_error("Exclusão impedida por uma referência em " + ref.filha);
+            throw runtime_error("Exclusão impedida por uma referência em " + ref.filha);
         }
     }
 }
@@ -331,7 +333,7 @@ Json Mongo::executarCrud(const Operacao& op) {
         auto ordem = Json::object();
         for (const auto& k : meta.pk) ordem[k] = 1;
         auto linhas = buscar(op.tabela, Json::object(), {{"sort", ordem}, {"limit", op.limite}});
-        for (auto& linha : linhas) linha = limparRetorno(std::move(linha));
+        for (auto& linha : linhas) linha = limparRetorno(move(linha));
         return linhas;
     }
     if (op.acao == "ler") {
@@ -387,12 +389,12 @@ void Mongo::configurarColecoes() {
             return Json{{"key", camposIndice}, {"name", rotulo}, {"unique", unico}};
         };
         indices.push_back(montarIndice(tabela.pk, "pk", true));
-        for (std::size_t i = 0; i < tabela.unicos.size(); ++i) {
+        for (size_t i = 0; i < tabela.unicos.size(); ++i) {
             const auto& unicos = tabela.unicos[i];
-            auto indice = montarIndice(unicos, "uq_" + std::to_string(i + 1), true);
+            auto indice = montarIndice(unicos, "uq_" + to_string(i + 1), true);
             auto parcial = Json::object();
             for (const auto& campo : unicos) {
-                if (std::find(tabela.obrigatorios.begin(), tabela.obrigatorios.end(), campo) != tabela.obrigatorios.end())
+                if (find(tabela.obrigatorios.begin(), tabela.obrigatorios.end(), campo) != tabela.obrigatorios.end())
                     continue;
                 const auto& regra = tabela.propriedades.at(campo);
                 // O validador restringe estes campos a texto ou inteiro. A comparação
@@ -401,7 +403,7 @@ void Mongo::configurarColecoes() {
                 parcial[campo] = {{"$gte", minimo}};
             }
             if (!parcial.empty()) indice["partialFilterExpression"] = parcial;
-            indices.push_back(std::move(indice));
+            indices.push_back(move(indice));
         }
         for (const auto& ref : modelo.referencias)
             if (ref.filha == nome) indices.push_back(montarIndice(ref.colunas, "fk_" + juntar(ref.colunas, "_"), false));
@@ -409,7 +411,7 @@ void Mongo::configurarColecoes() {
     }
 }
 
-Json Mongo::importar(const std::map<Texto, Json>& dados) {
+Json Mongo::importar(const map<Texto, Json>& dados) {
     configurarColecoes();
     return executarTransacao([&]() -> Json {
         for (const auto& [tabela, _] : dados) {
@@ -435,7 +437,7 @@ Json Mongo::importar(const std::map<Texto, Json>& dados) {
 Json iniciarMongo(const Config& cfg, const Modelo& modelo) {
     Postgres pg(cfg.exigir("PG_DSN"));
     Transacao tx(pg, "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
-    std::map<Texto, Json> dados;
+    map<Texto, Json> dados;
     for (const auto& [nome, _] : modelo.tabelas)
         dados[nome] = pg.linhas("SELECT row_to_json(t) FROM universidade." + pg.identificador(nome) + " t");
     tx.confirmar();

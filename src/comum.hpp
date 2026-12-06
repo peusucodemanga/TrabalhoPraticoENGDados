@@ -9,10 +9,15 @@
 
 namespace uni {
 
+using std::function;
+using std::map;
+using std::string;
+using std::vector;
+
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
-using Texto = std::string;
-using Lista = std::vector<Texto>;
+using Texto = string;
+using Lista = vector<Texto>;
 
 Texto lerArquivo(const fs::path& arquivo);
 Texto aparar(const Texto& texto);
@@ -29,14 +34,14 @@ public:
     Texto exigir(const Texto& chave) const;
     const fs::path raiz;
 private:
-    std::map<Texto, Texto> valores;
+    map<Texto, Texto> valores;
 };
 
 struct Tabela {
     Lista pk;
     Json propriedades;
     Lista obrigatorios;
-    std::vector<Lista> unicos;
+    vector<Lista> unicos;
     Texto gerado;
 };
 
@@ -50,8 +55,8 @@ struct Referencia {
 class Modelo {
 public:
     explicit Modelo(const fs::path& raiz);
-    std::map<Texto, Tabela> tabelas;
-    std::vector<Referencia> referencias;
+    map<Texto, Tabela> tabelas;
+    vector<Referencia> referencias;
     const Tabela& tabela(const Texto& nome) const;
     void conferirColunas(const Texto& tabela, const Json& valores, bool chave) const;
 };
@@ -67,6 +72,6 @@ struct Operacao {
 Json omitirCamposPrivados(Json linha);
 Json selecionar(const Json& linha, const Lista& colunas);
 
-using Crud = std::function<Json(const Operacao&)>;
+using Crud = function<Json(const Operacao&)>;
 
 } // namespace uni

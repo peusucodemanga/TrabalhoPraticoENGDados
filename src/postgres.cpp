@@ -3,19 +3,21 @@
 
 namespace uni {
 
+using namespace std;
+
 Postgres::Postgres(const Texto& dsn) : banco(PQconnectdb(dsn.c_str()), PQfinish) {
     if (!banco || PQstatus(banco.get()) != CONNECTION_OK)
-        throw std::runtime_error("Não foi possível conectar ao PostgreSQL");
+        throw runtime_error("Não foi possível conectar ao PostgreSQL");
     if (PQsetClientEncoding(banco.get(), "UTF8") != 0)
-        throw std::runtime_error("Não foi possível habilitar UTF-8 no PostgreSQL");
+        throw runtime_error("Não foi possível habilitar UTF-8 no PostgreSQL");
 }
 
 static void conferir(PGresult* resultado) {
-    if (!resultado) throw std::runtime_error("O PostgreSQL não retornou um resultado");
+    if (!resultado) throw runtime_error("O PostgreSQL não retornou um resultado");
     const auto estado = PQresultStatus(resultado);
     if (estado == PGRES_COMMAND_OK || estado == PGRES_TUPLES_OK || estado == PGRES_COPY_IN) return;
     const auto* msg = PQresultErrorField(resultado, PG_DIAG_MESSAGE_PRIMARY);
-    throw std::runtime_error(msg ? msg : "O comando PostgreSQL falhou");
+    throw runtime_error(msg ? msg : "O comando PostgreSQL falhou");
 }
 
 Postgres::Resultado Postgres::consultar(const Texto& comando, const Lista& argumentos) {
@@ -23,7 +25,7 @@ Postgres::Resultado Postgres::consultar(const Texto& comando, const Lista& argum
     if (argumentos.empty()) {
         resultado = PQexec(banco.get(), comando.c_str());
     } else {
-        std::vector<const char*> valores;
+        vector<const char*> valores;
         for (const auto& argumento : argumentos) valores.push_back(argumento.c_str());
         resultado = PQexecParams(banco.get(), comando.c_str(), static_cast<int>(valores.size()),
                                  nullptr, valores.data(), nullptr, nullptr, 0);
@@ -39,7 +41,7 @@ void Postgres::executar(const Texto& comando, const Lista& argumentos) {
 
 Json Postgres::linhas(const Texto& comando, const Lista& argumentos) {
     auto r = consultar(comando, argumentos);
-    if (PQnfields(r.get()) != 1) throw std::runtime_error("A consulta deve retornar uma coluna JSON");
+    if (PQnfields(r.get()) != 1) throw runtime_error("A consulta deve retornar uma coluna JSON");
     auto dados = Json::array();
     for (int i = 0; i < PQntuples(r.get()); ++i) {
         dados.push_back(PQgetisnull(r.get(), i, 0) ? Json(nullptr) : Json::parse(PQgetvalue(r.get(), i, 0)));
@@ -48,16 +50,16 @@ Json Postgres::linhas(const Texto& comando, const Lista& argumentos) {
 }
 
 Texto Postgres::identificador(const Texto& nome) {
-    const std::unique_ptr<char, decltype(&PQfreemem)> valor(
+    const unique_ptr<char, decltype(&PQfreemem)> valor(
         PQescapeIdentifier(banco.get(), nome.c_str(), nome.size()), PQfreemem);
-    if (!valor) throw std::runtime_error("Identificador SQL inválido");
+    if (!valor) throw runtime_error("Identificador SQL inválido");
     return valor.get();
 }
 
 Texto Postgres::literal(const Texto& entrada) {
-    const std::unique_ptr<char, decltype(&PQfreemem)> valor(
+    const unique_ptr<char, decltype(&PQfreemem)> valor(
         PQescapeLiteral(banco.get(), entrada.c_str(), entrada.size()), PQfreemem);
-    if (!valor) throw std::runtime_error("Literal SQL inválido");
+    if (!valor) throw runtime_error("Literal SQL inválido");
     return valor.get();
 }
 
@@ -91,7 +93,7 @@ Json Postgres::executarCrud(const Modelo& modelo, const Operacao& op) {
     Lista params;
     if (op.acao == "listar") {
         consulta = "SELECT row_to_json(t) FROM " + alvo + " t ORDER BY " + juntar(pk, ", ") + " LIMIT $1::int";
-        params = {std::to_string(op.limite)};
+        params = {to_string(op.limite)};
     } else if (op.acao == "ler") {
         consulta = "SELECT row_to_json(t) FROM " + alvo + " t" + filtro;
         params = {op.chave.dump()};
@@ -108,7 +110,7 @@ Json Postgres::executarCrud(const Modelo& modelo, const Operacao& op) {
     }
     auto resultado = linhas(consulta, params);
     if (op.acao == "listar") {
-        for (auto& linha : resultado) linha = omitirCamposPrivados(std::move(linha));
+        for (auto& linha : resultado) linha = omitirCamposPrivados(move(linha));
         return resultado;
     }
     return resultado.empty() ? Json(nullptr) : omitirCamposPrivados(resultado.front());
@@ -129,23 +131,23 @@ static Texto escaparCampoCopy(const Texto& campo) {
 }
 
 void Postgres::copiar(const Texto& comando,
-                     const std::function<void(const std::function<void(const Lista&)>&)>& fornecer) {
+                     const function<void(const function<void(const Lista&)>&)>& fornecer) {
     auto inicio = consultar(comando);
-    if (PQresultStatus(inicio.get()) != PGRES_COPY_IN) throw std::runtime_error("COPY não iniciado");
+    if (PQresultStatus(inicio.get()) != PGRES_COPY_IN) throw runtime_error("COPY não iniciado");
     try {
         fornecer([&](const Lista& linha) {
             Lista campos;
             for (const auto& campo : linha) campos.push_back(escaparCampoCopy(campo));
             const auto dados = juntar(campos, "\t") + "\n";
             if (PQputCopyData(banco.get(), dados.data(), static_cast<int>(dados.size())) != 1)
-                throw std::runtime_error("Falha no envio de linha ao PostgreSQL");
+                throw runtime_error("Falha no envio de linha ao PostgreSQL");
         });
     } catch (...) {
         PQputCopyEnd(banco.get(), "Falha durante extração");
         while (auto* resto = PQgetResult(banco.get())) PQclear(resto);
         throw;
     }
-    if (PQputCopyEnd(banco.get(), nullptr) != 1) throw std::runtime_error("Não foi possível terminar COPY");
+    if (PQputCopyEnd(banco.get(), nullptr) != 1) throw runtime_error("Não foi possível terminar COPY");
     Resultado fim(PQgetResult(banco.get()), PQclear);
     while (auto* resto = PQgetResult(banco.get())) PQclear(resto);
     conferir(fim.get());
@@ -173,13 +175,13 @@ Json iniciarPostgres(const Config& cfg) {
     return "Esquema e dados originais instalados no PostgreSQL.";
 }
 
-std::map<Texto, Texto> obterParametrosPostgres(const Texto& dsn) {
+map<Texto, Texto> obterParametrosPostgres(const Texto& dsn) {
     char* erro = nullptr;
-    const std::unique_ptr<PQconninfoOption, decltype(&PQconninfoFree)> opcoes(
+    const unique_ptr<PQconninfoOption, decltype(&PQconninfoFree)> opcoes(
         PQconninfoParse(dsn.c_str(), &erro), PQconninfoFree);
-    std::unique_ptr<char, decltype(&PQfreemem)> msg(erro, PQfreemem);
-    if (!opcoes) throw std::runtime_error("String de conexão PostgreSQL inválida");
-    std::map<Texto, Texto> parametros;
+    unique_ptr<char, decltype(&PQfreemem)> msg(erro, PQfreemem);
+    if (!opcoes) throw runtime_error("String de conexão PostgreSQL inválida");
+    map<Texto, Texto> parametros;
     for (auto* p = opcoes.get(); p->keyword; ++p)
         if (p->val) parametros.emplace(p->keyword, p->val);
     return parametros;
