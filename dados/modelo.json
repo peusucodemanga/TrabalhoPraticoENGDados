@@ -1,0 +1,244 @@
+{
+  "tabelas": {
+    "usuario": {
+      "pk": [
+        "cpf"
+      ],
+      "propriedades": {
+        "cpf": {
+          "bsonType": [
+            "int",
+            "long"
+          ],
+          "minimum": -9999999999999,
+          "maximum": 9999999999999
+        },
+        "nome": {
+          "bsonType": [
+            "string"
+          ],
+          "maxLength": 100
+        },
+        "data_nascimento": {
+          "bsonType": [
+            "date",
+            "null"
+          ]
+        },
+        "email": {
+          "bsonType": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "bsonType": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "telefone": {
+          "bsonType": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "bsonType": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "login": {
+          "bsonType": [
+            "string",
+            "null"
+          ],
+          "maxLength": 45
+        },
+        "senha": {
+          "bsonType": [
+            "string",
+            "null"
+          ],
+          "maxLength": 32
+        }
+      },
+      "obrigatorios": [
+        "cpf",
+        "nome"
+      ],
+      "unicos": [
+        [
+          "login"
+        ]
+      ],
+      "gerado": ""
+    },
+    "professor": {
+      "pk": [
+        "mat_professor"
+      ],
+      "propriedades": {
+        "mat_professor": {
+          "bsonType": [
+            "string"
+          ],
+          "maxLength": 7
+        },
+        "cpf": {
+          "bsonType": [
+            "int",
+            "long",
+            "null"
+          ],
+          "minimum": -9999999999999,
+          "maximum": 9999999999999
+        },
+        "departamento": {
+          "bsonType": [
+            "string",
+            "null"
+          ],
+          "maxLength": 5
+        },
+        "formacao": {
+          "bsonType": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "Graduação",
+            "Especialização",
+            "Mestrado",
+            "Doutorado",
+            null
+          ]
+        },
+        "data_admissao": {
+          "bsonType": [
+            "date",
+            "null"
+          ]
+        },
+        "tipo_jornada_trabalho": {
+          "bsonType": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "20h",
+            "40h",
+            "DE",
+            null
+          ]
+        },
+        "salario": {
+          "bsonType": [
+            "double",
+            "null"
+          ]
+        }
+      },
+      "obrigatorios": [
+        "mat_professor"
+      ],
+      "unicos": [
+        [
+          "cpf"
+        ]
+      ],
+      "gerado": ""
+    },
+    "turma": {
+      "pk": [
+        "id_turma"
+      ],
+      "propriedades": {
+        "id_turma": {
+          "bsonType": [
+            "int",
+            "long"
+          ],
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "cod_disc": {
+          "bsonType": [
+            "string"
+          ],
+          "maxLength": 8
+        },
+        "numero": {
+          "bsonType": [
+            "int",
+            "long",
+            "null"
+          ],
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "ano": {
+          "bsonType": [
+            "int",
+            "long",
+            "null"
+          ],
+          "minimum": -32768,
+          "maximum": 32767
+        },
+        "semestre": {
+          "bsonType": [
+            "int",
+            "long",
+            "null"
+          ],
+          "minimum": -32768,
+          "maximum": 32767
+        }
+      },
+      "obrigatorios": [
+        "id_turma",
+        "cod_disc"
+      ],
+      "unicos": [
+        [
+          "cod_disc",
+          "numero",
+          "semestre",
+          "ano"
+        ]
+      ],
+      "gerado": "id_turma"
+    },
+    "leciona": {
+      "pk": [
+        "id_turma",
+        "mat_professor"
+      ],
+      "propriedades": {
+        "id_turma": {
+          "bsonType": [
+            "int",
+            "long"
+          ],
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "mat_professor": {
+          "bsonType": [
+            "string"
+          ],
+          "maxLength": 7
+        }
+      },
+      "obrigatorios": [
+        "id_turma",
+        "mat_professor"
+      ],
+      "unicos": [],
+      "gerado": ""
+    }
+  },
+  "referencias": []
+}

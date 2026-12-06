@@ -1,12 +1,108 @@
+#include "comum.hpp"
+#include "postgres.hpp"
+
+#include <algorithm>
+#include <charconv>
 #include <iostream>
+#include <stdexcept>
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
+namespace uni {
 
 static void mostrarAjuda() {
-    std::cout << "Universidade | CRUD e integração acadêmica\n"
-              << "Uso: universidade <comando>\n"
-              << "  --ajuda          Mostra as opções do programa\n";
+    std::cout <<
+        "Universidade | CRUD e integração acadêmica\n"
+        "Uso: universidade <comando>\n\n"
+        "  iniciar-pg       Instala o dump no PostgreSQL\n"
+        "  crud             Executa uma operação em um banco\n\n"
+        "  universidade crud pg <tabela> <inserir|ler|listar|atualizar|excluir>\n"
+        "                [--chave JSON|@arquivo] [--dados JSON|@arquivo] [--limite N]\n";
 }
 
-int main() {
-    mostrarAjuda();
-    return 0;
+static Json lerObjeto(const Texto& entrada, const fs::path& raiz) {
+    auto objeto = Json::parse(entrada.starts_with('@') ? lerArquivo(raiz / caminho(entrada.substr(1))) : entrada);
+    if (!objeto.is_object()) throw std::runtime_error("Informe um objeto JSON");
+    return objeto;
 }
+
+static Operacao lerOperacao(const Lista& args, const fs::path& raiz) {
+    static const std::map<Texto, Lista> tabelasCrud{
+        {"pg", {"usuario", "professor", "leciona", "turma"}},
+    };
+    static const Lista acoes{"inserir", "ler", "listar", "atualizar", "excluir"};
+    if (args.size() < 4) throw std::runtime_error("Informe banco, tabela e operação no CRUD");
+    const auto banco = tabelasCrud.find(args[1]);
+    if (banco == tabelasCrud.end()) throw std::runtime_error("Informe pg como banco");
+    if (std::find(banco->second.begin(), banco->second.end(), args[2]) == banco->second.end())
+        throw std::runtime_error("Tabelas deste CRUD: " + juntar(banco->second, ", "));
+    if (std::find(acoes.begin(), acoes.end(), args[3]) == acoes.end()) throw std::runtime_error("Operação desconhecida");
+    Operacao op{args[2], args[3]};
+    for (std::size_t i = 4; i < args.size(); i += 2) {
+        if (i + 1 == args.size()) throw std::runtime_error("Informe o valor de " + args[i]);
+        const auto& valor = args[i + 1];
+        if (args[i] == "--chave") op.chave = lerObjeto(valor, raiz);
+        else if (args[i] == "--dados") op.dados = lerObjeto(valor, raiz);
+        else if (args[i] == "--limite") {
+            const auto convertido = std::from_chars(valor.data(), valor.data() + valor.size(), op.limite);
+            if (convertido.ec != std::errc{} || convertido.ptr != valor.data() + valor.size() ||
+                op.limite < 1 || op.limite > 1000)
+                throw std::runtime_error("--limite precisa estar entre 1 e 1000");
+        } else {
+            throw std::runtime_error("Opção desconhecida: " + args[i]);
+        }
+    }
+    if (op.acao != "inserir" && op.acao != "listar" && op.chave.empty())
+        throw std::runtime_error("Informe --chave");
+    if ((op.acao == "inserir" || op.acao == "atualizar") && op.dados.empty())
+        throw std::runtime_error("Informe --dados");
+    return op;
+}
+
+static Json executarAplicacao(const Lista& args, const Config& cfg, const Modelo& modelo) {
+    const auto& comando = args.front();
+    if (comando == "crud") {
+        const auto op = lerOperacao(args, cfg.raiz);
+        return Postgres(cfg.exigir("PG_DSN")).executarCrud(modelo, op);
+    }
+    if (args.size() != 1) throw std::runtime_error("Este comando não aceita argumentos extras");
+    if (comando == "iniciar-pg") return iniciarPostgres(cfg);
+    throw std::runtime_error("Comando desconhecido: " + comando);
+}
+
+static int iniciarPrograma(const Lista& argumentos) {
+    try {
+        if (argumentos.empty() || argumentos.front() == "-h" || argumentos.front() == "--ajuda" ||
+            argumentos.front() == "--help") {
+            mostrarAjuda();
+            return 0;
+        }
+        const Config config(fs::current_path());
+        const Modelo modelo(config.raiz);
+        const auto resultado = executarAplicacao(argumentos, config, modelo);
+        std::cout << resultado.dump(2) << '\n';
+        return resultado.is_null() ? 1 : 0;
+    } catch (const Json::parse_error&) {
+        std::cerr << "Erro: JSON inválido. Confira a sintaxe ou passe @arquivo.json.\n";
+    } catch (const std::exception& erro) {
+        std::cerr << "Erro: " << erro.what() << '\n';
+    }
+    return 2;
+}
+
+} // namespace uni
+
+#ifdef _WIN32
+int wmain(int argc, wchar_t** argv) {
+    SetConsoleOutputCP(CP_UTF8);
+    uni::Lista argumentos;
+    for (int i = 1; i < argc; ++i) argumentos.push_back(uni::paraUtf8(uni::fs::path(argv[i])));
+    return uni::iniciarPrograma(argumentos);
+}
+#else
+int main(int argc, char** argv) {
+    return uni::iniciarPrograma(uni::Lista(argv + 1, argv + argc));
+}
+#endif
