@@ -8,6 +8,7 @@ add_executable(universidade
     src/principal.cpp
     src/comum.cpp
     src/postgres.cpp
+    src/demonstracao.cpp
 )
 target_compile_features(universidade PRIVATE cxx_std_20)
 set_target_properties(universidade PROPERTIES CXX_EXTENSIONS OFF)

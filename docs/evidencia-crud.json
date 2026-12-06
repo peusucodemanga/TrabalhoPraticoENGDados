@@ -1,0 +1,245 @@
+{
+  "PostgreSQL": [
+    {
+      "antes": null,
+      "depois": {
+        "cpf": 98000000001,
+        "data_nascimento": null,
+        "email": null,
+        "login": null,
+        "nome": "Docente da demonstração",
+        "telefone": null
+      },
+      "metodo": "inserir",
+      "tabela": "usuario"
+    },
+    {
+      "consulta": {
+        "cpf": 98000000001,
+        "data_nascimento": null,
+        "email": null,
+        "login": null,
+        "nome": "Docente da demonstração",
+        "telefone": null
+      },
+      "depois": {
+        "cpf": 98000000001,
+        "data_nascimento": null,
+        "email": null,
+        "login": null,
+        "nome": "Docente da demonstração",
+        "telefone": null
+      },
+      "metodo": "ler",
+      "tabela": "usuario"
+    },
+    {
+      "antes": {
+        "cpf": 98000000001,
+        "data_nascimento": null,
+        "email": null,
+        "login": null,
+        "nome": "Docente da demonstração",
+        "telefone": null
+      },
+      "depois": {
+        "cpf": 98000000001,
+        "data_nascimento": null,
+        "email": null,
+        "login": null,
+        "nome": "Docente revisado",
+        "telefone": null
+      },
+      "metodo": "atualizar",
+      "tabela": "usuario"
+    },
+    {
+      "antes": null,
+      "depois": {
+        "cpf": 98000000001,
+        "data_admissao": null,
+        "departamento": "DCOMP",
+        "formacao": "Mestrado",
+        "mat_professor": "DEMO001",
+        "salario": null,
+        "tipo_jornada_trabalho": "20h"
+      },
+      "metodo": "inserir",
+      "tabela": "professor"
+    },
+    {
+      "consulta": {
+        "cpf": 98000000001,
+        "data_admissao": null,
+        "departamento": "DCOMP",
+        "formacao": "Mestrado",
+        "mat_professor": "DEMO001",
+        "salario": null,
+        "tipo_jornada_trabalho": "20h"
+      },
+      "depois": {
+        "cpf": 98000000001,
+        "data_admissao": null,
+        "departamento": "DCOMP",
+        "formacao": "Mestrado",
+        "mat_professor": "DEMO001",
+        "salario": null,
+        "tipo_jornada_trabalho": "20h"
+      },
+      "metodo": "ler",
+      "tabela": "professor"
+    },
+    {
+      "antes": {
+        "cpf": 98000000001,
+        "data_admissao": null,
+        "departamento": "DCOMP",
+        "formacao": "Mestrado",
+        "mat_professor": "DEMO001",
+        "salario": null,
+        "tipo_jornada_trabalho": "20h"
+      },
+      "depois": {
+        "cpf": 98000000001,
+        "data_admissao": null,
+        "departamento": "DCOMP",
+        "formacao": "Mestrado",
+        "mat_professor": "DEMO001",
+        "salario": null,
+        "tipo_jornada_trabalho": "40h"
+      },
+      "metodo": "atualizar",
+      "tabela": "professor"
+    },
+    {
+      "antes": null,
+      "depois": {
+        "ano": 2019,
+        "cod_disc": "COMP0311",
+        "id_turma": 98001,
+        "numero": 98001,
+        "semestre": 1
+      },
+      "metodo": "inserir",
+      "tabela": "turma"
+    },
+    {
+      "consulta": {
+        "ano": 2019,
+        "cod_disc": "COMP0311",
+        "id_turma": 98001,
+        "numero": 98001,
+        "semestre": 1
+      },
+      "depois": {
+        "ano": 2019,
+        "cod_disc": "COMP0311",
+        "id_turma": 98001,
+        "numero": 98001,
+        "semestre": 1
+      },
+      "metodo": "ler",
+      "tabela": "turma"
+    },
+    {
+      "antes": {
+        "ano": 2019,
+        "cod_disc": "COMP0311",
+        "id_turma": 98001,
+        "numero": 98001,
+        "semestre": 1
+      },
+      "depois": {
+        "ano": 2019,
+        "cod_disc": "COMP0311",
+        "id_turma": 98001,
+        "numero": 98002,
+        "semestre": 1
+      },
+      "metodo": "atualizar",
+      "tabela": "turma"
+    },
+    {
+      "antes": null,
+      "depois": {
+        "id_turma": 98001,
+        "mat_professor": "DEMO001"
+      },
+      "metodo": "inserir",
+      "tabela": "leciona"
+    },
+    {
+      "consulta": {
+        "id_turma": 98001,
+        "mat_professor": "DEMO001"
+      },
+      "depois": {
+        "id_turma": 98001,
+        "mat_professor": "DEMO001"
+      },
+      "metodo": "ler",
+      "tabela": "leciona"
+    },
+    {
+      "antes": {
+        "id_turma": 98001,
+        "mat_professor": "DEMO001"
+      },
+      "chave_antiga_apos_atualizacao": null,
+      "depois": {
+        "id_turma": 98001,
+        "mat_professor": "P200"
+      },
+      "metodo": "atualizar",
+      "tabela": "leciona"
+    },
+    {
+      "antes": {
+        "id_turma": 98001,
+        "mat_professor": "P200"
+      },
+      "depois": null,
+      "metodo": "excluir",
+      "tabela": "leciona"
+    },
+    {
+      "antes": {
+        "ano": 2019,
+        "cod_disc": "COMP0311",
+        "id_turma": 98001,
+        "numero": 98002,
+        "semestre": 1
+      },
+      "depois": null,
+      "metodo": "excluir",
+      "tabela": "turma"
+    },
+    {
+      "antes": {
+        "cpf": 98000000001,
+        "data_admissao": null,
+        "departamento": "DCOMP",
+        "formacao": "Mestrado",
+        "mat_professor": "DEMO001",
+        "salario": null,
+        "tipo_jornada_trabalho": "40h"
+      },
+      "depois": null,
+      "metodo": "excluir",
+      "tabela": "professor"
+    },
+    {
+      "antes": {
+        "cpf": 98000000001,
+        "data_nascimento": null,
+        "email": null,
+        "login": null,
+        "nome": "Docente revisado",
+        "telefone": null
+      },
+      "depois": null,
+      "metodo": "excluir",
+      "tabela": "usuario"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 #include "comum.hpp"
+#include "demonstracao.hpp"
 #include "postgres.hpp"
 
 #include <algorithm>
@@ -17,6 +18,7 @@ static void mostrarAjuda() {
         "Universidade | CRUD e integração acadêmica\n"
         "Uso: universidade <comando>\n\n"
         "  iniciar-pg       Instala o dump no PostgreSQL\n"
+        "  demonstrar       Demonstra os quatro métodos CRUD em cada tabela solicitada\n"
         "  crud             Executa uma operação em um banco\n\n"
         "  universidade crud pg <tabela> <inserir|ler|listar|atualizar|excluir>\n"
         "                [--chave JSON|@arquivo] [--dados JSON|@arquivo] [--limite N]\n";
@@ -69,6 +71,7 @@ static Json executarAplicacao(const Lista& args, const Config& cfg, const Modelo
     }
     if (args.size() != 1) throw std::runtime_error("Este comando não aceita argumentos extras");
     if (comando == "iniciar-pg") return iniciarPostgres(cfg);
+    if (comando == "demonstrar") return demonstrarCrud(cfg, modelo);
     throw std::runtime_error("Comando desconhecido: " + comando);
 }
 
