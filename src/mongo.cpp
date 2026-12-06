@@ -1,0 +1,349 @@
+#include "mongo.hpp"
+#include "postgres.hpp"
+
+#include <algorithm>
+#include <charconv>
+#include <chrono>
+#include <cmath>
+#include <exception>
+#include <limits>
+#include <stdexcept>
+
+namespace uni {
+
+using DocumentoBson = std::unique_ptr<bson_t, decltype(&bson_destroy)>;
+using SessaoMongo = std::unique_ptr<mongoc_client_session_t, decltype(&mongoc_client_session_destroy)>;
+
+class FalhaMongo : public std::runtime_error {
+public:
+    FalhaMongo(const bson_error_t& falha, const bson_t* documento)
+        : std::runtime_error(falha.message), erro(falha), resposta(documento ? bson_copy(documento) : nullptr, bson_destroy) {}
+    bson_error_t erro;
+    DocumentoBson resposta;
+};
+
+class RespostaMongo {
+public:
+    bson_t valor;
+    RespostaMongo() { bson_init(&valor); }
+    ~RespostaMongo() { bson_destroy(&valor); }
+};
+
+static DocumentoBson codificarBson(const auto& dados) {
+    bson_error_t falha{};
+    const auto texto = dados.dump();
+    DocumentoBson doc(bson_new_from_json(reinterpret_cast<const uint8_t*>(texto.data()), static_cast<ssize_t>(texto.size()), &falha), bson_destroy);
+    if (!doc) throw FalhaMongo(falha, nullptr);
+    return doc;
+}
+
+static Json decodificarBson(const bson_t* doc) {
+    std::size_t tamanho = 0;
+    const std::unique_ptr<char, decltype(&bson_free)> texto(
+        bson_as_relaxed_extended_json(doc, &tamanho), bson_free);
+    if (!texto) throw std::runtime_error("Documento BSON inválido");
+    return Json::parse(texto.get(), texto.get() + tamanho);
+}
+
+Mongo::Mongo(const Config& cfg, const Modelo& m)
+    : modelo(m), cliente(nullptr, mongoc_client_destroy), banco(cfg.obter("MONGO_DB", "universidade")) {
+    const auto endereco = cfg.exigir("MONGO_URI");
+    bson_error_t erro{};
+    const std::unique_ptr<mongoc_uri_t, decltype(&mongoc_uri_destroy)> uri(
+        mongoc_uri_new_with_error(endereco.c_str(), &erro), mongoc_uri_destroy);
+    if (!uri) throw std::runtime_error("MONGO_URI inválida");
+    if (!mongoc_uri_has_option(uri.get(), MONGOC_URI_SERVERSELECTIONTIMEOUTMS))
+        mongoc_uri_set_option_as_int32(uri.get(), MONGOC_URI_SERVERSELECTIONTIMEOUTMS, 8000);
+    cliente.reset(mongoc_client_new_from_uri_with_error(uri.get(), &erro));
+    if (!cliente) throw std::runtime_error("O driver não conseguiu inicializar a conexão MongoDB");
+}
+
+Mongo::Colecao Mongo::abrirColecao(const Texto& nome) {
+    return {mongoc_client_get_collection(cliente.get(), banco.c_str(), nome.c_str()), mongoc_collection_destroy};
+}
+
+Mongo::Documento Mongo::opcoes(const Json& configuracao) {
+    auto doc = codificarBson(configuracao);
+    bson_error_t erro{};
+    if (sessao && !mongoc_client_session_append(sessao, doc.get(), &erro))
+        throw FalhaMongo(erro, nullptr);
+    return doc;
+}
+
+std::set<Texto> Mongo::listarColecoes() {
+    const std::unique_ptr<mongoc_database_t, decltype(&mongoc_database_destroy)> base(
+        mongoc_client_get_database(cliente.get(), banco.c_str()), mongoc_database_destroy);
+    bson_error_t erro{};
+    const std::unique_ptr<char*, decltype(&bson_strfreev)> nomes(
+        mongoc_database_get_collection_names_with_opts(base.get(), nullptr, &erro), bson_strfreev);
+    if (!nomes) throw FalhaMongo(erro, nullptr);
+    std::set<Texto> resultado;
+    for (auto** atual = nomes.get(); *atual; ++atual) resultado.emplace(*atual);
+    return resultado;
+}
+
+Json Mongo::buscar(const Texto& nome, const Json& filtro, const Json& configuracao) {
+    const auto colecao = abrirColecao(nome);
+    const auto selecao = codificarBson(filtro);
+    const auto op = opcoes(configuracao);
+    const std::unique_ptr<mongoc_cursor_t, decltype(&mongoc_cursor_destroy)> cursor(
+        mongoc_collection_find_with_opts(colecao.get(), selecao.get(), op.get(), nullptr), mongoc_cursor_destroy);
+    const bson_t* doc = nullptr;
+    auto encontrados = Json::array();
+    while (mongoc_cursor_next(cursor.get(), &doc)) encontrados.push_back(decodificarBson(doc));
+    bson_error_t erro{};
+    const bson_t* resposta = nullptr;
+    if (mongoc_cursor_error_document(cursor.get(), &erro, &resposta)) throw FalhaMongo(erro, resposta);
+    return encontrados;
+}
+
+void Mongo::escrever(const Texto& nome, const Texto& acao, const Json& filtro, const Json& valores, bool todas, bool criar) {
+    const auto colecao = abrirColecao(nome);
+    const auto selecao = codificarBson(filtro);
+    const auto doc = codificarBson(valores);
+    const auto op = opcoes(criar ? Json{{"upsert", true}} : Json::object());
+    RespostaMongo resposta;
+    bson_error_t erro{};
+    bool ok;
+    if (acao == "inserir") {
+        ok = mongoc_collection_insert_one(colecao.get(), doc.get(), op.get(), &resposta.valor, &erro);
+    } else if (acao == "excluir") {
+        ok = mongoc_collection_delete_one(colecao.get(), selecao.get(), op.get(), &resposta.valor, &erro);
+    } else if (todas) {
+        ok = mongoc_collection_update_many(colecao.get(), selecao.get(), doc.get(), op.get(), &resposta.valor, &erro);
+    } else {
+        ok = mongoc_collection_update_one(colecao.get(), selecao.get(), doc.get(), op.get(), &resposta.valor, &erro);
+    }
+    if (!ok) throw FalhaMongo(erro, &resposta.valor);
+}
+
+void Mongo::executarComando(const nlohmann::ordered_json& comando) {
+    const auto doc = codificarBson(comando);
+    RespostaMongo resposta;
+    bson_error_t erro{};
+    if (!mongoc_client_command_with_opts(cliente.get(), banco.c_str(), doc.get(), nullptr, nullptr, &resposta.valor, &erro))
+        throw FalhaMongo(erro, &resposta.valor);
+}
+
+Json Mongo::executarTransacao(const std::function<Json()>& acao) {
+    bson_error_t erro{};
+    const SessaoMongo transacao(mongoc_client_start_session(cliente.get(), nullptr, &erro), mongoc_client_session_destroy);
+    if (!transacao) throw FalhaMongo(erro, nullptr);
+    const std::function<Json()> alterar = [&] {
+        escrever("_controle", "atualizar", {{"_id", "integridade"}}, {{"$inc", {{"versao", 1}}}});
+        return acao();
+    };
+    struct Contexto {
+        const std::function<Json()>& acao;
+        Json valor;
+        std::exception_ptr falha;
+    };
+    Contexto contexto{alterar, nullptr, nullptr};
+    sessao = transacao.get();
+    const auto rotina = [](mongoc_client_session_t*, void* arg, bson_t** resposta, bson_error_t* erroCb) -> bool {
+        auto& c = *static_cast<Contexto*>(arg);
+        c.falha = nullptr;
+        try {
+            c.valor = c.acao();
+            return true;
+        } catch (const FalhaMongo& erroMongo) {
+            c.falha = std::current_exception();
+            *erroCb = erroMongo.erro;
+            if (erroMongo.resposta) *resposta = bson_copy(erroMongo.resposta.get());
+        } catch (const std::exception& erroLocal) {
+            c.falha = std::current_exception();
+            bson_set_error(erroCb, MONGOC_ERROR_CLIENT, 1, "%s", erroLocal.what());
+        }
+        return false;
+    };
+    const auto op = std::unique_ptr<mongoc_transaction_opt_t, decltype(&mongoc_transaction_opts_destroy)>(
+        mongoc_transaction_opts_new(), mongoc_transaction_opts_destroy);
+    const auto leitura = std::unique_ptr<mongoc_read_concern_t, decltype(&mongoc_read_concern_destroy)>(
+        mongoc_read_concern_new(), mongoc_read_concern_destroy);
+    const auto escrita = std::unique_ptr<mongoc_write_concern_t, decltype(&mongoc_write_concern_destroy)>(
+        mongoc_write_concern_new(), mongoc_write_concern_destroy);
+    mongoc_read_concern_set_level(leitura.get(), "snapshot");
+    mongoc_write_concern_set_wmajority(escrita.get(), 10000);
+    mongoc_transaction_opts_set_read_concern(op.get(), leitura.get());
+    mongoc_transaction_opts_set_write_concern(op.get(), escrita.get());
+    RespostaMongo resposta;
+    const auto ok = mongoc_client_session_with_transaction(sessao, rotina, op.get(), &contexto, &resposta.valor, &erro);
+    sessao = nullptr;
+    if (!ok) {
+        if (contexto.falha) std::rethrow_exception(contexto.falha);
+        throw FalhaMongo(erro, &resposta.valor);
+    }
+    return contexto.valor;
+}
+
+void Mongo::lerInstantaneo(const std::function<void()>& acao) {
+    const std::unique_ptr<mongoc_session_opt_t, decltype(&mongoc_session_opts_destroy)> op(
+        mongoc_session_opts_new(), mongoc_session_opts_destroy);
+    mongoc_session_opts_set_snapshot(op.get(), true);
+    bson_error_t erro{};
+    const SessaoMongo leitura(mongoc_client_start_session(cliente.get(), op.get(), &erro), mongoc_client_session_destroy);
+    if (!leitura) throw FalhaMongo(erro, nullptr);
+    sessao = leitura.get();
+    try {
+        acao();
+    } catch (...) {
+        sessao = nullptr;
+        throw;
+    }
+    sessao = nullptr;
+}
+
+static bool contemTipo(const Json& tipos, const char* tipo) {
+    return std::find(tipos.begin(), tipos.end(), tipo) != tipos.end();
+}
+
+static std::int64_t lerInteiro(const Json& valor) {
+    if (valor.is_number_unsigned()) {
+        const auto n = valor.get<std::uint64_t>();
+        if (n <= static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()))
+            return static_cast<std::int64_t>(n);
+    } else if (valor.is_number_integer()) {
+        return valor.get<std::int64_t>();
+    } else if (valor.is_string()) {
+        const auto texto = valor.get<Texto>();
+        std::int64_t convertido;
+        const auto resultado = std::from_chars(texto.data(), texto.data() + texto.size(), convertido);
+        if (resultado.ec == std::errc{} && resultado.ptr == texto.data() + texto.size()) return convertido;
+    } else if (valor.is_number_float()) {
+        const auto n = valor.get<double>();
+        if (n == std::trunc(n) && n >= -0x1p63 && n < 0x1p63) return static_cast<std::int64_t>(n);
+    }
+    throw std::runtime_error("Informe um inteiro válido");
+}
+
+Json Mongo::ajustarTipos(const Texto& nome, Json linha) const {
+    const auto& meta = modelo.tabela(nome);
+    for (auto& [campo, valor] : linha.items()) {
+        if (valor.is_null()) continue;
+        const auto& tipos = meta.propriedades.at(campo).at("bsonType");
+        if (contemTipo(tipos, "int")) {
+            valor = lerInteiro(valor);
+        } else if (contemTipo(tipos, "double")) {
+            if (!valor.is_number()) throw std::runtime_error("Informe um número em " + campo);
+            valor = valor.get<double>();
+        } else if (contemTipo(tipos, "date")) {
+            if (!valor.is_string()) throw std::runtime_error("Informe a data como AAAA-MM-DD");
+            const auto data = valor.get<Texto>();
+            if (data.size() != 10 || data[4] != '-' || data[7] != '-' ||
+                data.find_first_not_of("0123456789-") != Texto::npos)
+                throw std::runtime_error("Informe a data como AAAA-MM-DD");
+            const auto ano = std::stoi(data.substr(0, 4));
+            const auto mes = std::stoi(data.substr(5, 2));
+            const auto dia = std::stoi(data.substr(8, 2));
+            const auto calendario = std::chrono::year_month_day(std::chrono::year(ano),
+                std::chrono::month(static_cast<unsigned>(mes)), std::chrono::day(static_cast<unsigned>(dia)));
+            if (ano < 1 || !calendario.ok()) throw std::runtime_error("Data inválida em " + campo);
+            valor = {{"$date", data + "T00:00:00.000Z"}};
+        } else if (contemTipo(tipos, "string")) {
+            if (!valor.is_string()) throw std::runtime_error("Informe um texto em " + campo);
+        } else if (contemTipo(tipos, "array")) {
+            if (!valor.is_array() || std::any_of(valor.begin(), valor.end(),
+                [](const Json& item) { return !item.is_string() && !item.is_null(); }))
+                throw std::runtime_error("Informe uma lista de textos em " + campo);
+        }
+    }
+    return linha;
+}
+
+void Mongo::conferirReferencias(const Texto& nome, const Json& linha) {
+    for (const auto& ref : modelo.referencias) {
+        if (ref.filha != nome) continue;
+        const auto& pk = modelo.tabela(ref.pai).pk;
+        auto chave = Json::object();
+        for (std::size_t i = 0; i < ref.colunas.size(); ++i) {
+            const auto campo = linha.value(ref.colunas[i], Json(nullptr));
+            if (campo.is_null()) break;
+            chave[pk[i]] = campo;
+        }
+        if (chave.size() != pk.size()) continue;
+        if (buscar(ref.pai, chave, {{"limit", 1}}).empty())
+            throw std::runtime_error("Referência inválida em " + nome + "." + juntar(ref.colunas, ", "));
+    }
+}
+
+void Mongo::avancarContador(const Texto& tabela, const Json& valor) {
+    if (!valor.is_null())
+        escrever("_controle", "atualizar", {{"_id", tabela}}, {{"$max", {{"ultimo", valor}}}}, false, true);
+}
+
+void Mongo::configurarColecoes() {
+    const auto existentes = listarColecoes();
+    if (!existentes.contains("_controle")) executarComando({{"create", "_controle"}});
+    escrever("_controle", "atualizar", {{"_id", "integridade"}}, {{"$setOnInsert", {{"versao", 0}}}}, false, true);
+    for (const auto& [nome, tabela] : modelo.tabelas) {
+        auto campos = tabela.propriedades;
+        campos["_id"] = {{"bsonType", "objectId"}};
+        const auto schema = Json{{"$jsonSchema", {{"bsonType", "object"},
+            {"additionalProperties", false}, {"required", tabela.obrigatorios}, {"properties", campos}}}};
+        const auto comando = existentes.contains(nome) ? "collMod" : "create";
+        // BSON exige o nome do comando como primeiro campo do documento.
+        executarComando({{comando, nome}, {"validator", schema}});
+        auto indices = Json::array();
+        const auto montarIndice = [](const Lista& colunas, const Texto& rotulo, bool unico) {
+            auto camposIndice = Json::object();
+            for (const auto& coluna : colunas) camposIndice[coluna] = 1;
+            return Json{{"key", camposIndice}, {"name", rotulo}, {"unique", unico}};
+        };
+        indices.push_back(montarIndice(tabela.pk, "pk", true));
+        for (std::size_t i = 0; i < tabela.unicos.size(); ++i) {
+            const auto& unicos = tabela.unicos[i];
+            auto indice = montarIndice(unicos, "uq_" + std::to_string(i + 1), true);
+            auto parcial = Json::object();
+            for (const auto& campo : unicos) {
+                if (std::find(tabela.obrigatorios.begin(), tabela.obrigatorios.end(), campo) != tabela.obrigatorios.end())
+                    continue;
+                const auto& regra = tabela.propriedades.at(campo);
+                // O validador restringe estes campos a texto ou inteiro. A comparação
+                // alcança todos os valores válidos do tipo e exclui os nulos.
+                const Json minimo = contemTipo(regra.at("bsonType"), "string") ? Json("") : regra.at("minimum");
+                parcial[campo] = {{"$gte", minimo}};
+            }
+            if (!parcial.empty()) indice["partialFilterExpression"] = parcial;
+            indices.push_back(std::move(indice));
+        }
+        for (const auto& ref : modelo.referencias)
+            if (ref.filha == nome) indices.push_back(montarIndice(ref.colunas, "fk_" + juntar(ref.colunas, "_"), false));
+        executarComando({{"createIndexes", nome}, {"indexes", indices}});
+    }
+}
+
+Json Mongo::importar(const std::map<Texto, Json>& dados) {
+    configurarColecoes();
+    return executarTransacao([&]() -> Json {
+        for (const auto& [tabela, _] : dados) {
+            if (!buscar(tabela, Json::object(), {{"limit", 1}}).empty())
+                return "MongoDB já contém dados. Documentos preservados.";
+        }
+        auto contagem = Json::object();
+        for (const auto& [nome, linhas] : dados) {
+            const auto& gerado = modelo.tabela(nome).gerado;
+            for (const auto& linha : linhas) {
+                auto doc = ajustarTipos(nome, linha);
+                escrever(nome, "inserir", Json::object(), doc);
+                if (!gerado.empty()) avancarContador(nome, doc.at(gerado));
+            }
+            contagem[nome] = linhas.size();
+        }
+        for (const auto& [nome, linhas] : dados)
+            for (const auto& linha : linhas) conferirReferencias(nome, ajustarTipos(nome, linha));
+        return contagem;
+    });
+}
+
+Json iniciarMongo(const Config& cfg, const Modelo& modelo) {
+    Postgres pg(cfg.exigir("PG_DSN"));
+    Transacao tx(pg, "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+    std::map<Texto, Json> dados;
+    for (const auto& [nome, _] : modelo.tabelas)
+        dados[nome] = pg.linhas("SELECT row_to_json(t) FROM universidade." + pg.identificador(nome) + " t");
+    tx.confirmar();
+    Mongo mongo(cfg, modelo);
+    return mongo.importar(dados);
+}
+
+} // namespace uni

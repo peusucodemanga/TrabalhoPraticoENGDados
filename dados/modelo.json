@@ -150,6 +150,461 @@
       ],
       "gerado": ""
     },
+    "departamento": {
+      "pk": [
+        "cod_depto"
+      ],
+      "propriedades": {
+        "cod_depto": {
+          "bsonType": [
+            "string"
+          ],
+          "maxLength": 5
+        },
+        "nome": {
+          "bsonType": [
+            "string"
+          ],
+          "maxLength": 50
+        },
+        "chefe": {
+          "bsonType": [
+            "string",
+            "null"
+          ],
+          "maxLength": 7
+        },
+        "orcamento": {
+          "bsonType": [
+            "double",
+            "null"
+          ],
+          "minimum": 0,
+          "exclusiveMinimum": true
+        },
+        "comissal": {
+          "bsonType": [
+            "double",
+            "null"
+          ]
+        }
+      },
+      "obrigatorios": [
+        "cod_depto",
+        "nome"
+      ],
+      "unicos": [],
+      "gerado": ""
+    },
+    "curso": {
+      "pk": [
+        "idcurso"
+      ],
+      "propriedades": {
+        "idcurso": {
+          "bsonType": [
+            "int",
+            "long"
+          ],
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "nome": {
+          "bsonType": [
+            "string"
+          ],
+          "maxLength": 100
+        },
+        "grau": {
+          "bsonType": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "Bacharelado",
+            "Licenciatura Plena",
+            null
+          ]
+        },
+        "turno": {
+          "bsonType": [
+            "string"
+          ],
+          "enum": [
+            "Matutino",
+            "Vespertino",
+            "Noturno",
+            "Turno Indefinido"
+          ]
+        },
+        "campus": {
+          "bsonType": [
+            "string",
+            "null"
+          ],
+          "maxLength": 100
+        },
+        "nivel": {
+          "bsonType": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "Graduação",
+            "Mestrado",
+            "Doutorado",
+            "Lato",
+            null
+          ]
+        }
+      },
+      "obrigatorios": [
+        "idcurso",
+        "nome",
+        "turno"
+      ],
+      "unicos": [
+        [
+          "nome",
+          "turno",
+          "campus",
+          "nivel"
+        ]
+      ],
+      "gerado": "idcurso"
+    },
+    "estudante": {
+      "pk": [
+        "mat_estudante"
+      ],
+      "propriedades": {
+        "mat_estudante": {
+          "bsonType": [
+            "string"
+          ],
+          "maxLength": 7
+        },
+        "cpf": {
+          "bsonType": [
+            "int",
+            "long",
+            "null"
+          ],
+          "minimum": -9999999999999,
+          "maximum": 9999999999999
+        },
+        "mc": {
+          "bsonType": [
+            "int",
+            "long",
+            "null"
+          ],
+          "minimum": -99,
+          "maximum": 99
+        },
+        "ano_ingresso": {
+          "bsonType": [
+            "int",
+            "long",
+            "null"
+          ],
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        }
+      },
+      "obrigatorios": [
+        "mat_estudante"
+      ],
+      "unicos": [
+        [
+          "cpf"
+        ]
+      ],
+      "gerado": ""
+    },
+    "vinculo": {
+      "pk": [
+        "idvinculo"
+      ],
+      "propriedades": {
+        "idvinculo": {
+          "bsonType": [
+            "int",
+            "long"
+          ],
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "mat_estudante": {
+          "bsonType": [
+            "string",
+            "null"
+          ],
+          "maxLength": 7
+        },
+        "curso": {
+          "bsonType": [
+            "int",
+            "long",
+            "null"
+          ],
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "data_entrada": {
+          "bsonType": [
+            "date",
+            "null"
+          ]
+        },
+        "status": {
+          "bsonType": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "Ativo",
+            "Cancelada",
+            "Formando",
+            "Graduado",
+            null
+          ]
+        },
+        "data_saida": {
+          "bsonType": [
+            "date",
+            "null"
+          ]
+        }
+      },
+      "obrigatorios": [
+        "idvinculo"
+      ],
+      "unicos": [],
+      "gerado": "idvinculo"
+    },
+    "projeto": {
+      "pk": [
+        "id_projeto"
+      ],
+      "propriedades": {
+        "id_projeto": {
+          "bsonType": [
+            "int",
+            "long"
+          ],
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "descricao": {
+          "bsonType": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "obrigatorios": [
+        "id_projeto"
+      ],
+      "unicos": [],
+      "gerado": ""
+    },
+    "plano": {
+      "pk": [
+        "mat_estudante",
+        "ano"
+      ],
+      "propriedades": {
+        "id_projeto": {
+          "bsonType": [
+            "int",
+            "long",
+            "null"
+          ],
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "mat_professor": {
+          "bsonType": [
+            "string",
+            "null"
+          ],
+          "maxLength": 7
+        },
+        "mat_estudante": {
+          "bsonType": [
+            "string"
+          ],
+          "maxLength": 7
+        },
+        "ano": {
+          "bsonType": [
+            "int",
+            "long"
+          ],
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        }
+      },
+      "obrigatorios": [
+        "mat_estudante",
+        "ano"
+      ],
+      "unicos": [],
+      "gerado": ""
+    },
+    "disciplina": {
+      "pk": [
+        "cod_disc"
+      ],
+      "propriedades": {
+        "cod_disc": {
+          "bsonType": [
+            "string"
+          ],
+          "maxLength": 8
+        },
+        "nome": {
+          "bsonType": [
+            "string"
+          ],
+          "maxLength": 40
+        },
+        "pre_req": {
+          "bsonType": [
+            "string",
+            "null"
+          ],
+          "maxLength": 8
+        },
+        "creditos": {
+          "bsonType": [
+            "int",
+            "long",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 11
+        },
+        "depto_responsavel": {
+          "bsonType": [
+            "string",
+            "null"
+          ],
+          "maxLength": 5
+        }
+      },
+      "obrigatorios": [
+        "cod_disc",
+        "nome"
+      ],
+      "unicos": [],
+      "gerado": ""
+    },
+    "semestre": {
+      "pk": [
+        "ano",
+        "semestre"
+      ],
+      "propriedades": {
+        "ano": {
+          "bsonType": [
+            "int",
+            "long"
+          ],
+          "minimum": -32768,
+          "maximum": 32767
+        },
+        "semestre": {
+          "bsonType": [
+            "int",
+            "long"
+          ],
+          "minimum": -32768,
+          "maximum": 32767
+        },
+        "data_inicio": {
+          "bsonType": [
+            "date",
+            "null"
+          ]
+        },
+        "data_fom": {
+          "bsonType": [
+            "date",
+            "null"
+          ]
+        }
+      },
+      "obrigatorios": [
+        "ano",
+        "semestre"
+      ],
+      "unicos": [],
+      "gerado": ""
+    },
+    "sala": {
+      "pk": [
+        "id_sala"
+      ],
+      "propriedades": {
+        "id_sala": {
+          "bsonType": [
+            "int",
+            "long"
+          ],
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "descricao": {
+          "bsonType": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "obrigatorios": [
+        "id_sala"
+      ],
+      "unicos": [],
+      "gerado": "id_sala"
+    },
+    "horario": {
+      "pk": [
+        "id_horario"
+      ],
+      "propriedades": {
+        "id_horario": {
+          "bsonType": [
+            "int",
+            "long"
+          ],
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "dia": {
+          "bsonType": [
+            "string"
+          ],
+          "maxLength": 15
+        },
+        "slot": {
+          "bsonType": [
+            "int",
+            "long"
+          ],
+          "minimum": -32768,
+          "maximum": 32767
+        }
+      },
+      "obrigatorios": [
+        "id_horario",
+        "dia",
+        "slot"
+      ],
+      "unicos": [],
+      "gerado": "id_horario"
+    },
     "turma": {
       "pk": [
         "id_turma"
@@ -238,7 +693,223 @@
       ],
       "unicos": [],
       "gerado": ""
+    },
+    "alocacao": {
+      "pk": [
+        "id_turma",
+        "id_horario"
+      ],
+      "propriedades": {
+        "id_turma": {
+          "bsonType": [
+            "int",
+            "long"
+          ],
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "id_horario": {
+          "bsonType": [
+            "int",
+            "long"
+          ],
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "id_sala": {
+          "bsonType": [
+            "int",
+            "long",
+            "null"
+          ],
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        }
+      },
+      "obrigatorios": [
+        "id_turma",
+        "id_horario"
+      ],
+      "unicos": [
+        [
+          "id_horario",
+          "id_sala"
+        ]
+      ],
+      "gerado": ""
+    },
+    "cursa": {
+      "pk": [
+        "mat_estudante",
+        "id_turma"
+      ],
+      "propriedades": {
+        "mat_estudante": {
+          "bsonType": [
+            "string"
+          ],
+          "maxLength": 7
+        },
+        "id_turma": {
+          "bsonType": [
+            "int",
+            "long"
+          ],
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "nota": {
+          "bsonType": [
+            "double",
+            "null"
+          ]
+        }
+      },
+      "obrigatorios": [
+        "mat_estudante",
+        "id_turma"
+      ],
+      "unicos": [],
+      "gerado": ""
     }
   },
-  "referencias": []
+  "referencias": [
+    {
+      "filha": "professor",
+      "colunas": [
+        "cpf"
+      ],
+      "pai": "usuario",
+      "apagar": "nulo"
+    },
+    {
+      "filha": "professor",
+      "colunas": [
+        "departamento"
+      ],
+      "pai": "departamento",
+      "apagar": "nulo"
+    },
+    {
+      "filha": "departamento",
+      "colunas": [
+        "chefe"
+      ],
+      "pai": "professor",
+      "apagar": "nulo"
+    },
+    {
+      "filha": "estudante",
+      "colunas": [
+        "cpf"
+      ],
+      "pai": "usuario",
+      "apagar": "nulo"
+    },
+    {
+      "filha": "vinculo",
+      "colunas": [
+        "curso"
+      ],
+      "pai": "curso",
+      "apagar": "nulo"
+    },
+    {
+      "filha": "vinculo",
+      "colunas": [
+        "mat_estudante"
+      ],
+      "pai": "estudante",
+      "apagar": "nulo"
+    },
+    {
+      "filha": "plano",
+      "colunas": [
+        "id_projeto"
+      ],
+      "pai": "projeto",
+      "apagar": "cascata"
+    },
+    {
+      "filha": "plano",
+      "colunas": [
+        "mat_professor"
+      ],
+      "pai": "professor",
+      "apagar": "nulo"
+    },
+    {
+      "filha": "plano",
+      "colunas": [
+        "mat_estudante"
+      ],
+      "pai": "estudante",
+      "apagar": "nulo"
+    },
+    {
+      "filha": "disciplina",
+      "colunas": [
+        "pre_req"
+      ],
+      "pai": "disciplina",
+      "apagar": "nulo"
+    },
+    {
+      "filha": "disciplina",
+      "colunas": [
+        "depto_responsavel"
+      ],
+      "pai": "departamento",
+      "apagar": "nulo"
+    },
+    {
+      "filha": "turma",
+      "colunas": [
+        "cod_disc"
+      ],
+      "pai": "disciplina",
+      "apagar": "cascata"
+    },
+    {
+      "filha": "turma",
+      "colunas": [
+        "ano",
+        "semestre"
+      ],
+      "pai": "semestre",
+      "apagar": "impedir"
+    },
+    {
+      "filha": "leciona",
+      "colunas": [
+        "id_turma"
+      ],
+      "pai": "turma",
+      "apagar": "cascata"
+    },
+    {
+      "filha": "leciona",
+      "colunas": [
+        "mat_professor"
+      ],
+      "pai": "professor",
+      "apagar": "cascata"
+    },
+    {
+      "filha": "cursa",
+      "colunas": [
+        "id_turma"
+      ],
+      "pai": "turma",
+      "apagar": "cascata"
+    },
+    {
+      "filha": "cursa",
+      "colunas": [
+        "mat_estudante"
+      ],
+      "pai": "estudante",
+      "apagar": "cascata"
+    }
+  ]
 }

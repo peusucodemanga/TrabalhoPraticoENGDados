@@ -1,5 +1,6 @@
 #include "comum.hpp"
 #include "demonstracao.hpp"
+#include "mongo.hpp"
 #include "postgres.hpp"
 
 #include <algorithm>
@@ -13,11 +14,22 @@
 
 namespace uni {
 
+class Bibliotecas {
+public:
+    Bibliotecas() {
+        mongoc_init();
+    }
+    ~Bibliotecas() {
+        mongoc_cleanup();
+    }
+};
+
 static void mostrarAjuda() {
     std::cout <<
         "Universidade | CRUD e integração acadêmica\n"
         "Uso: universidade <comando>\n\n"
         "  iniciar-pg       Instala o dump no PostgreSQL\n"
+        "  iniciar-mongo    Mapeia e importa os dados no MongoDB\n"
         "  demonstrar       Demonstra os quatro métodos CRUD em cada tabela solicitada\n"
         "  crud             Executa uma operação em um banco\n\n"
         "  universidade crud pg <tabela> <inserir|ler|listar|atualizar|excluir>\n"
@@ -71,6 +83,7 @@ static Json executarAplicacao(const Lista& args, const Config& cfg, const Modelo
     }
     if (args.size() != 1) throw std::runtime_error("Este comando não aceita argumentos extras");
     if (comando == "iniciar-pg") return iniciarPostgres(cfg);
+    if (comando == "iniciar-mongo") return iniciarMongo(cfg, modelo);
     if (comando == "demonstrar") return demonstrarCrud(cfg, modelo);
     throw std::runtime_error("Comando desconhecido: " + comando);
 }
@@ -82,6 +95,7 @@ static int iniciarPrograma(const Lista& argumentos) {
             mostrarAjuda();
             return 0;
         }
+        const Bibliotecas libs;
         const Config config(fs::current_path());
         const Modelo modelo(config.raiz);
         const auto resultado = executarAplicacao(argumentos, config, modelo);
