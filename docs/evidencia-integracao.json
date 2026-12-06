@@ -1,0 +1,309 @@
+{
+  "ambiente": {
+    "Compilador": "GCC 15.2.0 (C++20, Windows x64)",
+    "PostgreSQL": "17.7",
+    "MongoDB": "8.0.16",
+    "Apache Hop": "2.20.0"
+  },
+  "colecoes_mongo": {
+    "alocacao": 0,
+    "cursa": 77,
+    "curso": 5,
+    "departamento": 6,
+    "disciplina": 19,
+    "estudante": 13,
+    "horario": 0,
+    "leciona": 22,
+    "plano": 6,
+    "professor": 15,
+    "projeto": 5,
+    "sala": 0,
+    "semestre": 2,
+    "turma": 27,
+    "usuario": 28,
+    "vinculo": 13
+  },
+  "antes": {
+    "linhas": {
+      "dim_departamento": 0,
+      "dim_disciplina": 0,
+      "dim_professor": 0,
+      "dim_semestre": 0,
+      "fato_turma": 0
+    },
+    "turmas_por_fonte_e_ano": []
+  },
+  "carga_original": {
+    "linhas": {
+      "dim_departamento": 255,
+      "dim_disciplina": 13021,
+      "dim_professor": 3262,
+      "dim_semestre": 38,
+      "fato_turma": 93535
+    },
+    "turmas_por_fonte_e_ano": [
+      {
+        "ano": 2020,
+        "matriculados": 200057,
+        "origem": "UFS",
+        "turmas": 10153,
+        "turmas_com_notas": 0
+      },
+      {
+        "ano": 2021,
+        "matriculados": 199405,
+        "origem": "UFS",
+        "turmas": 10407,
+        "turmas_com_notas": 0
+      },
+      {
+        "ano": 2022,
+        "matriculados": 188984,
+        "origem": "UFS",
+        "turmas": 9634,
+        "turmas_com_notas": 0
+      },
+      {
+        "ano": 2023,
+        "matriculados": 199316,
+        "origem": "UFS",
+        "turmas": 9703,
+        "turmas_com_notas": 0
+      },
+      {
+        "ano": 2024,
+        "matriculados": 207570,
+        "origem": "UFS",
+        "turmas": 10738,
+        "turmas_com_notas": 0
+      },
+      {
+        "ano": 2025,
+        "matriculados": 214561,
+        "origem": "UFS",
+        "turmas": 11157,
+        "turmas_com_notas": 0
+      },
+      {
+        "ano": 2026,
+        "matriculados": 209896,
+        "origem": "UFS",
+        "turmas": 11386,
+        "turmas_com_notas": 0
+      },
+      {
+        "ano": 2017,
+        "matriculados": 65,
+        "origem": "Universidade",
+        "turmas": 22,
+        "turmas_com_notas": 14
+      },
+      {
+        "ano": 2019,
+        "matriculados": 12,
+        "origem": "Universidade",
+        "turmas": 5,
+        "turmas_com_notas": 3
+      }
+    ]
+  },
+  "arquivos_ufs": {
+    "componentes": 20125,
+    "docentes": 1810,
+    "turmas-2020": 11217,
+    "turmas-2021": 11406,
+    "turmas-2022": 10673,
+    "turmas-2023": 10829,
+    "turmas-2024": 11955,
+    "turmas-2025": 12277,
+    "turmas-2026": 12505,
+    "unidades": 232
+  },
+  "turma_3_original": {
+    "turma_ref": "3",
+    "codigo_turma": "1",
+    "docente": "P100",
+    "matriculados": 5,
+    "media_notas": "5.4250",
+    "aprovados": 2,
+    "reprovados": 2
+  },
+  "restricoes_mongo": [
+    "Chave duplicada rejeitada",
+    "Turno fora do enum rejeitado",
+    "Nome nulo rejeitado",
+    "Curso inexistente rejeitado",
+    "Exclusão de estudante com plano bloqueada"
+  ],
+  "carga_com_crud": {
+    "linhas": {
+      "dim_departamento": 255,
+      "dim_disciplina": 13021,
+      "dim_professor": 3262,
+      "dim_semestre": 38,
+      "fato_turma": 93536
+    },
+    "turmas_por_fonte_e_ano": [
+      {
+        "ano": 2020,
+        "matriculados": 200057,
+        "origem": "UFS",
+        "turmas": 10153,
+        "turmas_com_notas": 0
+      },
+      {
+        "ano": 2021,
+        "matriculados": 199405,
+        "origem": "UFS",
+        "turmas": 10407,
+        "turmas_com_notas": 0
+      },
+      {
+        "ano": 2022,
+        "matriculados": 188984,
+        "origem": "UFS",
+        "turmas": 9634,
+        "turmas_com_notas": 0
+      },
+      {
+        "ano": 2023,
+        "matriculados": 199316,
+        "origem": "UFS",
+        "turmas": 9703,
+        "turmas_com_notas": 0
+      },
+      {
+        "ano": 2024,
+        "matriculados": 207570,
+        "origem": "UFS",
+        "turmas": 10738,
+        "turmas_com_notas": 0
+      },
+      {
+        "ano": 2025,
+        "matriculados": 214561,
+        "origem": "UFS",
+        "turmas": 11157,
+        "turmas_com_notas": 0
+      },
+      {
+        "ano": 2026,
+        "matriculados": 209896,
+        "origem": "UFS",
+        "turmas": 11386,
+        "turmas_com_notas": 0
+      },
+      {
+        "ano": 2017,
+        "matriculados": 66,
+        "origem": "Universidade",
+        "turmas": 22,
+        "turmas_com_notas": 14
+      },
+      {
+        "ano": 2019,
+        "matriculados": 12,
+        "origem": "Universidade",
+        "turmas": 6,
+        "turmas_com_notas": 3
+      }
+    ]
+  },
+  "turma_inserida_no_pg": {
+    "turma_ref": "98003",
+    "codigo_turma": "98004",
+    "docente": "P100",
+    "matriculados": 0,
+    "media_notas": null,
+    "aprovados": null,
+    "reprovados": null
+  },
+  "turma_3_com_matricula_mongo": {
+    "turma_ref": "3",
+    "codigo_turma": "1",
+    "docente": "P100",
+    "matriculados": 6,
+    "media_notas": "6.3400",
+    "aprovados": 3,
+    "reprovados": 2
+  },
+  "carga_apos_limpeza": {
+    "linhas": {
+      "dim_departamento": 255,
+      "dim_disciplina": 13021,
+      "dim_professor": 3262,
+      "dim_semestre": 38,
+      "fato_turma": 93535
+    },
+    "turmas_por_fonte_e_ano": [
+      {
+        "ano": 2020,
+        "matriculados": 200057,
+        "origem": "UFS",
+        "turmas": 10153,
+        "turmas_com_notas": 0
+      },
+      {
+        "ano": 2021,
+        "matriculados": 199405,
+        "origem": "UFS",
+        "turmas": 10407,
+        "turmas_com_notas": 0
+      },
+      {
+        "ano": 2022,
+        "matriculados": 188984,
+        "origem": "UFS",
+        "turmas": 9634,
+        "turmas_com_notas": 0
+      },
+      {
+        "ano": 2023,
+        "matriculados": 199316,
+        "origem": "UFS",
+        "turmas": 9703,
+        "turmas_com_notas": 0
+      },
+      {
+        "ano": 2024,
+        "matriculados": 207570,
+        "origem": "UFS",
+        "turmas": 10738,
+        "turmas_com_notas": 0
+      },
+      {
+        "ano": 2025,
+        "matriculados": 214561,
+        "origem": "UFS",
+        "turmas": 11157,
+        "turmas_com_notas": 0
+      },
+      {
+        "ano": 2026,
+        "matriculados": 209896,
+        "origem": "UFS",
+        "turmas": 11386,
+        "turmas_com_notas": 0
+      },
+      {
+        "ano": 2017,
+        "matriculados": 65,
+        "origem": "Universidade",
+        "turmas": 22,
+        "turmas_com_notas": 14
+      },
+      {
+        "ano": 2019,
+        "matriculados": 12,
+        "origem": "Universidade",
+        "turmas": 5,
+        "turmas_com_notas": 3
+      }
+    ]
+  },
+  "confirmacao": "A remoção das linhas de teste restaurou o resultado inicial, com as mesmas chaves dimensionais.",
+  "comparacao_da_versao_anterior": {
+    "fatos_conferidos": 93535,
+    "linhas_divergentes": 0
+  }
+}

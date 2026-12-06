@@ -42,3 +42,21 @@ As coleções têm o mesmo nome da tabela. Os nomes de coluna ficam em minúscul
 - **Importação.** O carregador lê todas as tabelas e valida as referências após inserir, dentro de uma transação. Essa ordem resolve o ciclo inicial entre professor e departamento. As sequências do PostgreSQL e os contadores do MongoDB são inicializados acima dos IDs do dump.
 
 [Validação de esquema](https://www.mongodb.com/docs/manual/core/schema-validation/) · [Índices parciais](https://www.mongodb.com/docs/manual/core/index-partial/) · [Transações](https://www.mongodb.com/docs/manual/core/transactions/)
+
+## Esquema estrela
+
+| Objeto | Grão ou atributos |
+|---|---|
+| dim_professor | Um docente por origem e identificador, com nome, jornada, formação e lotação |
+| dim_disciplina | Um componente por origem e código, com nome, unidade responsável e cr_total |
+| dim_departamento | Uma unidade por origem e identificador, com código ou sigla e nome |
+| dim_semestre | Um par ano e período, compartilhado pelas fontes |
+| fato_turma | Uma linha por origem, turma e docente. Inclui chaves das quatro dimensões, matriculados, média, aprovados e reprovados |
+
+**Universidade.** O PostgreSQL é a fonte de referência para turmas, docências, disciplinas e departamentos. O MongoDB fornece o cadastro discente e a classificação por nível, pelo caminho estudante → vínculo → curso. Matrículas de `cursa` são consolidadas por turma e estudante, dando preferência à nota relacional quando a matrícula está nos dois bancos. Para o esquema acadêmico sem nível da turma, excluem-se apenas turmas cujos discentes matriculados têm todos nível conhecido e exclusivamente fora da graduação. São preservadas turmas vazias e casos sem informação suficiente de nível. Centro responsável e lotação são atributos distintos.
+
+**UFS.** São lidos os quatro conjuntos do catálogo Ensino e os sete arquivos anuais de turmas, de 2020 a 2026. O código do componente identifica o nível `G` no cadastro curricular. A junção usa o código do componente. Unidades são resolvidas por nome, sigla ou sigla acadêmica normalizados. Quando não há correspondência única, conserva-se o valor publicado, sinalizado pela referência `ALIAS:`. Docentes são associados por nome normalizado, pois o SIAPE está mascarado no CSV e o arquivo de turmas fornece nomes. Para um nome ausente do cadastro atual, conserva-se o nome publicado na turma e deixam-se os demais atributos sem informação. Correspondências ambíguas tampouco recebem atributos de uma pessoa específica. Em turmas sem docente usa-se o membro “Docente não identificado”. Quando a UFS não publica um ID de turma, a chave usa uma impressão digital de seus campos descritivos e um ordinal para linhas com a mesma combinação. A situação publicada é preservada.
+
+**Métricas.** No dump, `cursa` determina a contagem de discentes por turma. A média considera só as notas disponíveis. Aprovados têm nota maior ou igual a 5, reprovados têm nota inferior a 5. Quando não há notas, as três métricas ficam NULL. Na UFS, o CSV fornece `matriculados`, e as métricas de nota ficam NULL. Os valores da turma são repetidos por docente para permitir a análise de cada professor. Para totalizar turmas ou matrículas uma única vez, use `dw.v_turma`. Médias de turmas não equivalem à média ponderada de notas individuais.
+
+[Dados UFS: Turmas](https://dados.ufs.br/dataset/turmas) · [Componentes Curriculares](https://dados.ufs.br/dataset/componentes_curriculares) · [Docentes](https://dados.ufs.br/dataset/docentes) · [Unidades Acadêmicas](https://dados.ufs.br/dataset/unidades_academicas)
