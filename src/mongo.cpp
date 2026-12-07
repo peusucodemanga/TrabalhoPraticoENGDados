@@ -16,6 +16,7 @@ using namespace std;
 using DocumentoBson = unique_ptr<bson_t, decltype(&bson_destroy)>;
 using SessaoMongo = unique_ptr<mongoc_client_session_t, decltype(&mongoc_client_session_destroy)>;
 
+// encapsula o bson_error_t e uma cópia da resposta BSON do MongoDB permitindo propagar detalhes do erro
 class FalhaMongo : public runtime_error {
 public:
     FalhaMongo(const bson_error_t& falha, const bson_t* documento)
@@ -24,6 +25,7 @@ public:
     DocumentoBson resposta;
 };
 
+// da bson_init no construtor e bson_destroy no destrutor evitando vazamento de memória
 class RespostaMongo {
 public:
     bson_t valor;
@@ -31,6 +33,7 @@ public:
     ~RespostaMongo() { bson_destroy(&valor); }
 };
 
+// converte o json para string json e converte em um documento bson
 static DocumentoBson codificarBson(const auto& dados) {
     bson_error_t falha{};
     const auto texto = dados.dump();
@@ -39,6 +42,7 @@ static DocumentoBson codificarBson(const auto& dados) {
     return doc;
 }
 
+// converte um bson em extended json
 static Json decodificarBson(const bson_t* doc) {
     size_t tamanho = 0;
     const unique_ptr<char, decltype(&bson_free)> texto(
@@ -47,6 +51,7 @@ static Json decodificarBson(const bson_t* doc) {
     return Json::parse(texto.get(), texto.get() + tamanho);
 }
 
+// remove campos internos ou privados e transforma datas
 static Json limparRetorno(Json linha) {
     linha = omitirCamposPrivados(move(linha));
     if (linha.is_object()) {
@@ -58,6 +63,7 @@ static Json limparRetorno(Json linha) {
     return linha;
 }
 
+// é o construtor faz leitura do MONGO_DB e cria o mongoc_client_t
 Mongo::Mongo(const Config& cfg, const Modelo& m)
     : modelo(m), cliente(nullptr, mongoc_client_destroy), banco(cfg.obter("MONGO_DB", "universidade")) {
     const auto endereco = cfg.exigir("MONGO_URI");
@@ -71,10 +77,12 @@ Mongo::Mongo(const Config& cfg, const Modelo& m)
     if (!cliente) throw runtime_error("O driver não conseguiu inicializar a conexão MongoDB");
 }
 
+// retorna um handle RAII para a coleção
 Mongo::Colecao Mongo::abrirColecao(const Texto& nome) {
     return {mongoc_client_get_collection(cliente.get(), banco.c_str(), nome.c_str()), mongoc_collection_destroy};
 }
 
+// converte o json de opções em bson
 Mongo::Documento Mongo::opcoes(const Json& configuracao) {
     auto doc = codificarBson(configuracao);
     bson_error_t erro{};
@@ -83,6 +91,7 @@ Mongo::Documento Mongo::opcoes(const Json& configuracao) {
     return doc;
 }
 
+// retorna um set com os nomes de todas as coleções existentes no database
 set<Texto> Mongo::listarColecoes() {
     const unique_ptr<mongoc_database_t, decltype(&mongoc_database_destroy)> base(
         mongoc_client_get_database(cliente.get(), banco.c_str()), mongoc_database_destroy);
@@ -95,6 +104,7 @@ set<Texto> Mongo::listarColecoes() {
     return resultado;
 }
 
+// percorre o cursor decodificando cada bson para json e retorna um array json com os documentos encontrados
 Json Mongo::buscar(const Texto& nome, const Json& filtro, const Json& configuracao) {
     const auto colecao = abrirColecao(nome);
     const auto selecao = codificarBson(filtro);
@@ -110,6 +120,7 @@ Json Mongo::buscar(const Texto& nome, const Json& filtro, const Json& configurac
     return encontrados;
 }
 
+// permite escritas como inserir, atualizar e excluir
 void Mongo::escrever(const Texto& nome, const Texto& acao, const Json& filtro, const Json& valores, bool todas, bool criar) {
     const auto colecao = abrirColecao(nome);
     const auto selecao = codificarBson(filtro);
@@ -130,6 +141,7 @@ void Mongo::escrever(const Texto& nome, const Texto& acao, const Json& filtro, c
     if (!ok) throw FalhaMongo(erro, &resposta.valor);
 }
 
+// executa um comando administrativo no banco
 void Mongo::executarComando(const nlohmann::ordered_json& comando) {
     const auto doc = codificarBson(comando);
     RespostaMongo resposta;
@@ -138,6 +150,7 @@ void Mongo::executarComando(const nlohmann::ordered_json& comando) {
         throw FalhaMongo(erro, &resposta.valor);
 }
 
+// inicia uma sessão e executa acao() dentro de mongoc_client_session_with_transaction, incrementa o campo versao do documento _controle._id = "integridade" para serializar mutações concorrentes e proteger a integridade referencial
 Json Mongo::executarTransacao(const function<Json()>& acao) {
     bson_error_t erro{};
     const SessaoMongo transacao(mongoc_client_start_session(cliente.get(), nullptr, &erro), mongoc_client_session_destroy);
@@ -189,6 +202,7 @@ Json Mongo::executarTransacao(const function<Json()>& acao) {
     return contexto.valor;
 }
 
+// abre uma sessão de leitura e associa sessao durante a execução de acao() e garante limpeza do ponteiro mesmo em caso de exceção
 void Mongo::lerInstantaneo(const function<void()>& acao) {
     const unique_ptr<mongoc_session_opt_t, decltype(&mongoc_session_opts_destroy)> op(
         mongoc_session_opts_new(), mongoc_session_opts_destroy);
@@ -206,10 +220,12 @@ void Mongo::lerInstantaneo(const function<void()>& acao) {
     sessao = nullptr;
 }
 
+// verifica se um bsonType está na lista de tipos permitidos de um campo no modelo.json
 static bool contemTipo(const Json& tipos, const char* tipo) {
     return find(tipos.begin(), tipos.end(), tipo) != tipos.end();
 }
 
+// converte um valor json para int64_t
 static int64_t lerInteiro(const Json& valor) {
     if (valor.is_number_unsigned()) {
         const auto n = valor.get<uint64_t>();
@@ -229,6 +245,7 @@ static int64_t lerInteiro(const Json& valor) {
     throw runtime_error("Informe um inteiro válido");
 }
 
+// valida e converte cada campo que não seja nulo da linha conforme o bsonType definido em modelo.json
 Json Mongo::ajustarTipos(const Texto& nome, Json linha) const {
     const auto& meta = modelo.tabela(nome);
     for (auto& [campo, valor] : linha.items()) {
@@ -263,6 +280,7 @@ Json Mongo::ajustarTipos(const Texto& nome, Json linha) const {
     return linha;
 }
 
+// valida as chaves estrangeiras onde nome é a tabela filha,  se todas as colunas da chave estrangeira estiverem preenchidas, consulta a coleção pai e lança erro se o registro não existir
 void Mongo::conferirReferencias(const Texto& nome, const Json& linha) {
     for (const auto& ref : modelo.referencias) {
         if (ref.filha != nome) continue;
@@ -279,6 +297,7 @@ void Mongo::conferirReferencias(const Texto& nome, const Json& linha) {
     }
 }
 
+// aplica ações referenciais nas coleções filhas quando um registro pai tem sua chave primária alterada ou quando é excluído
 void Mongo::ajustarReferencias(const Texto& nome, const Json& anterior, const Json& novo) {
     const auto& pk = modelo.tabela(nome).pk;
     if (!novo.is_null() && selecionar(anterior, pk) == selecionar(novo, pk)) return;
@@ -290,14 +309,19 @@ void Mongo::ajustarReferencias(const Texto& nome, const Json& anterior, const Js
             filtro[ref.colunas[i]] = anterior.at(pk[i]);
             mudanca[ref.colunas[i]] = novo.is_null() ? Json(nullptr) : novo.at(pk[i]);
         }
+        // propaga a nova chave para todos os dependentes
         if (!novo.is_null()) {
             escrever(ref.filha, "atualizar", filtro, {{"$set", mudanca}}, true);
-        } else if (ref.apagar == "cascata") {
+        }
+        // chama ajustarReferencias recursivamente em cada dependente e o exclui
+        else if (ref.apagar == "cascata") {
             for (const auto& dependente : buscar(ref.filha, filtro)) {
                 ajustarReferencias(ref.filha, dependente, nullptr);
                 escrever(ref.filha, "excluir", {{"_id", dependente.at("_id")}}, Json::object());
             }
-        } else if (ref.apagar == "nulo") {
+        }
+        // impede a exclusão se a FK fizer parte da chave primária da filha senão zera as colunas com null
+        else if (ref.apagar == "nulo") {
             const auto& chaveFilha = modelo.tabela(ref.filha).pk;
             const bool tocaChave = any_of(ref.colunas.begin(), ref.colunas.end(),
                 [&](const Texto& campo) {
@@ -306,29 +330,36 @@ void Mongo::ajustarReferencias(const Texto& nome, const Json& anterior, const Js
             if (tocaChave && !buscar(ref.filha, filtro, {{"limit", 1}}).empty())
                 throw runtime_error("Exclusão impedida: a referência em " + ref.filha + " integra a chave primária");
             escrever(ref.filha, "atualizar", filtro, {{"$set", mudanca}}, true);
-        } else if (!buscar(ref.filha, filtro, {{"limit", 1}}).empty()) {
+        }
+        // bloqueia a exclusão se existir qualquer documento dependente
+        else if (!buscar(ref.filha, filtro, {{"limit", 1}}).empty()) {
             throw runtime_error("Exclusão impedida por uma referência em " + ref.filha);
         }
     }
 }
 
+// atualiza o documento _controle._id = tabela, para que o gerador de IDs nunca fique atrás de um ID inserido manualmente
 void Mongo::avancarContador(const Texto& tabela, const Json& valor) {
     if (!valor.is_null())
         escrever("_controle", "atualizar", {{"_id", tabela}}, {{"$max", {{"ultimo", valor}}}}, false, true);
 }
 
+// incrementa ultimo em _controle e retorna o novo valor gerado. Similar a um SEQUENCE do postgres
 Json Mongo::proximoIdentificador(const Texto& tabela) {
     const auto chave = Json{{"_id", tabela}};
     escrever("_controle", "atualizar", chave, {{"$inc", {{"ultimo", 1}}}}, false, true);
     return buscar("_controle", chave).front().at("ultimo");
 }
 
+// CRUD no MongoDB
 Json Mongo::executarCrud(const Operacao& op) {
+    // valida nomes de colunas e ajusta tipos de chave e dado
     const auto& meta = modelo.tabela(op.tabela);
     modelo.conferirColunas(op.tabela, op.dados, false);
     if (op.acao != "inserir" && op.acao != "listar") modelo.conferirColunas(op.tabela, op.chave, true);
     const auto chave = ajustarTipos(op.tabela, op.chave);
     const auto dados = ajustarTipos(op.tabela, op.dados);
+    // busca documentos ordenados pela chave primária com limit
     if (op.acao == "listar") {
         auto ordem = Json::object();
         for (const auto& k : meta.pk) ordem[k] = 1;
@@ -336,10 +367,12 @@ Json Mongo::executarCrud(const Operacao& op) {
         for (auto& linha : linhas) linha = limparRetorno(move(linha));
         return linhas;
     }
+    // busca 1 documento pela chave lógica
     if (op.acao == "ler") {
         const auto linhas = buscar(op.tabela, chave, {{"limit", 1}});
         return linhas.empty() ? Json(nullptr) : limparRetorno(linhas.front());
     }
+    // inserção, atualização e exclusão
     return executarTransacao([&]() -> Json {
         if (op.acao == "inserir") {
             auto linha = dados;
@@ -370,6 +403,7 @@ Json Mongo::executarCrud(const Operacao& op) {
     });
 }
 
+// prepara todo o esquema no MongoDB
 void Mongo::configurarColecoes() {
     const auto existentes = listarColecoes();
     if (!existentes.contains("_controle")) executarComando({{"create", "_controle"}});
@@ -411,6 +445,7 @@ void Mongo::configurarColecoes() {
     }
 }
 
+// importa coleções se não houver algum documento em alguma das coleções, insere todos os documentos ajustando tipos e atualizando contadores de ID
 Json Mongo::importar(const map<Texto, Json>& dados) {
     configurarColecoes();
     return executarTransacao([&]() -> Json {
@@ -434,6 +469,7 @@ Json Mongo::importar(const map<Texto, Json>& dados) {
     });
 }
 
+// abre uma transação REPEATABLE READ READ ONLY no PostgreSQL, extrai todas as 16 tabelas de universidade
 Json iniciarMongo(const Config& cfg, const Modelo& modelo) {
     Postgres pg(cfg.exigir("PG_DSN"));
     Transacao tx(pg, "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");

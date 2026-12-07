@@ -19,6 +19,7 @@ namespace uni {
 
 using namespace std;
 
+// inicializa e encerra o libcurl e o driver C do MongoDB automaticamente via RAII
 class Bibliotecas {
 public:
     Bibliotecas() {
@@ -102,10 +103,12 @@ static Json executarAplicacao(const Lista& args, const Config& cfg, const Modelo
     if (comando == "crud") {
         const auto op = lerOperacao(args, cfg.raiz);
         if (args[1] == "pg") return Postgres(cfg.exigir("PG_DSN")).executarCrud(modelo, op);
+        // executa a operação CRUD no MongoDB
         return Mongo(cfg, modelo).executarCrud(op);
     }
     if (args.size() != 1) throw runtime_error("Este comando não aceita argumentos extras");
     if (comando == "iniciar-pg") return iniciarPostgres(cfg);
+    // mapeia as coleções e importa os dados do PostgreSQL para o MongoDB
     if (comando == "iniciar-mongo") return iniciarMongo(cfg, modelo);
     if (comando == "iniciar-dw") return iniciarDw(cfg); // Instalar nosso dataware house
     if (comando == "demonstrar") return demonstrarCrud(cfg, modelo); 

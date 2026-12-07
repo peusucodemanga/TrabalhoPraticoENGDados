@@ -6,6 +6,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     nlohmann-json3-dev pkg-config \
     && rm -rf /var/lib/apt/lists/*
 
+# compila e instala o driver C do MongoDB (libmongoc 2.x e libbson) a partir do código-fonte
 ARG MONGO_C_DRIVER_VERSION=2.5.10
 RUN git clone --depth 1 --branch "${MONGO_C_DRIVER_VERSION}" \
         https://github.com/mongodb/mongo-c-driver.git /tmp/mongo-c-driver \

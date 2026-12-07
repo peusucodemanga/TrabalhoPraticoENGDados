@@ -25,6 +25,7 @@ static const vector<ExemploCrud> exemplosPostgres = {
     {"leciona", {{"id_turma", 98001}, {"mat_professor", "DEMO001"}}, Json::object(), {{"mat_professor", "P200"}}},
 };
 
+// registros de teste reservados para demonstrar o CRUD nas coleções do MongoDB
 static const vector<ExemploCrud> exemplosMongo = {
     {"usuario", {{"cpf", 98000000002LL}}, {{"nome", "Discente da demonstração"}}, {{"nome", "Discente revisado"}}},
     {"estudante", {{"mat_estudante", "DEMO002"}},
@@ -91,6 +92,7 @@ static Json executarExemplos(const Crud& executarCrud, const vector<ExemploCrud>
     return eventos;
 }
 
+// executa a bateria de testes CRUD no PostgreSQL e no MongoDB e retorna as evidências
 Json demonstrarCrud(const Config& cfg, const Modelo& modelo) {
     Postgres pg(cfg.exigir("PG_DSN"));
     Mongo mongo(cfg, modelo);
