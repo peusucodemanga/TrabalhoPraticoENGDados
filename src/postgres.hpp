@@ -6,8 +6,10 @@
 
 namespace uni {
 
-using std::unique_ptr;
+using namespace std;
 
+// fazendo uma classe do postgres para que eu possa exportar as funcoes para fora junto com variaveis padrado
+// como pg por exemplo 
 class Postgres {
     using Conexao = unique_ptr<PGconn, decltype(&PQfinish)>;
     using Resultado = unique_ptr<PGresult, decltype(&PQclear)>;

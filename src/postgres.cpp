@@ -5,6 +5,7 @@ namespace uni {
 
 using namespace std;
 
+//tentando conectar no banco utilizando o .env 
 Postgres::Postgres(const Texto& dsn) : banco(PQconnectdb(dsn.c_str()), PQfinish) {
     if (!banco || PQstatus(banco.get()) != CONNECTION_OK)
         throw runtime_error("Não foi possível conectar ao PostgreSQL");
@@ -12,6 +13,7 @@ Postgres::Postgres(const Texto& dsn) : banco(PQconnectdb(dsn.c_str()), PQfinish)
         throw runtime_error("Não foi possível habilitar UTF-8 no PostgreSQL");
 }
 
+//checagem que eu faço pos operacoes do crud 
 static void conferir(PGresult* resultado) {
     if (!resultado) throw runtime_error("O PostgreSQL não retornou um resultado");
     const auto estado = PQresultStatus(resultado);
@@ -20,6 +22,7 @@ static void conferir(PGresult* resultado) {
     throw runtime_error(msg ? msg : "O comando PostgreSQL falhou");
 }
 
+//executa um comando sql e se o argumento estiver vazio eu so uso PQexec
 Postgres::Resultado Postgres::consultar(const Texto& comando, const Lista& argumentos) {
     PGresult* resultado = nullptr;
     if (argumentos.empty()) {
@@ -35,10 +38,12 @@ Postgres::Resultado Postgres::consultar(const Texto& comando, const Lista& argum
     return pronto;
 }
 
+// serve para comandos cujo efeito importa, como um UPDATE ou CREATE TABLE
 void Postgres::executar(const Texto& comando, const Lista& argumentos) {
     consultar(comando, argumentos);
 }
 
+// exige que a consulta retorne exatamente uma coluna. Lê essa coluna em cada linha, interpreta o conteúdo como JSON e devolve um array JSON
 Json Postgres::linhas(const Texto& comando, const Lista& argumentos) {
     auto r = consultar(comando, argumentos);
     if (PQnfields(r.get()) != 1) throw runtime_error("A consulta deve retornar uma coluna JSON");
@@ -49,6 +54,7 @@ Json Postgres::linhas(const Texto& comando, const Lista& argumentos) {
     return dados;
 }
 
+// so colocando identificadores sql tipo, entra turma e vira "turma"
 Texto Postgres::identificador(const Texto& nome) {
     const unique_ptr<char, decltype(&PQfreemem)> valor(
         PQescapeIdentifier(banco.get(), nome.c_str(), nome.size()), PQfreemem);
@@ -56,6 +62,7 @@ Texto Postgres::identificador(const Texto& nome) {
     return valor.get();
 }
 
+//mesma coisa da função de cima mas com literais. D'Ávila vira 'D''Ávila'
 Texto Postgres::literal(const Texto& entrada) {
     const unique_ptr<char, decltype(&PQfreemem)> valor(
         PQescapeLiteral(banco.get(), entrada.c_str(), entrada.size()), PQfreemem);
@@ -63,6 +70,10 @@ Texto Postgres::literal(const Texto& entrada) {
     return valor.get();
 }
 
+//parte mais importante do codigo, eh aqui que a construção do comando sql do crud é feita. eu recebo a 
+//operacao por um tipo Operacao e a partir dele eu faço e construo a string para enviar pro sql
+
+//o tipo Operacao esta no comum.hpp, ele eh usado em um monte de lugares mas principalmente aqui e no mongodb
 Json Postgres::executarCrud(const Modelo& modelo, const Operacao& op) {
     const auto& meta = modelo.tabela(op.tabela);
     modelo.conferirColunas(op.tabela, op.dados, false);
@@ -91,6 +102,9 @@ Json Postgres::executarCrud(const Modelo& modelo, const Operacao& op) {
     }
     Texto consulta;
     Lista params;
+
+    //olhando agora com mais calma eu percebi que um switch case ia ficar mais elegante mas nao tem problema!
+    // de qualquer forma é nessa parte que a selecao e construcao da string é feita
     if (op.acao == "listar") {
         consulta = "SELECT row_to_json(t) FROM " + alvo + " t ORDER BY " + juntar(pk, ", ") + " LIMIT $1::int";
         params = {to_string(op.limite)};
@@ -113,9 +127,12 @@ Json Postgres::executarCrud(const Modelo& modelo, const Operacao& op) {
         for (auto& linha : resultado) linha = omitirCamposPrivados(move(linha));
         return resultado;
     }
+
+    //retornando o resultado em json
     return resultado.empty() ? Json(nullptr) : omitirCamposPrivados(resultado.front());
 }
 
+//limpeza basica
 static Texto escaparCampoCopy(const Texto& campo) {
     Texto saida;
     for (const auto ch : campo) {
@@ -130,6 +147,7 @@ static Texto escaparCampoCopy(const Texto& campo) {
     return saida;
 }
 
+//copia dos valores do comando mas com mudanca de formatacao como uma quebra de linha
 void Postgres::copiar(const Texto& comando,
                      const function<void(const function<void(const Lista&)>&)>& fornecer) {
     auto inicio = consultar(comando);
@@ -153,6 +171,7 @@ void Postgres::copiar(const Texto& comando,
     conferir(fim.get());
 }
 
+// tenta fazer a operacao e se der errado eu dou rollback, se der certo eu faco commit e executo tudo certo fechou
 Transacao::Transacao(Postgres& conexao, const Texto& inicio) : pg(conexao) { pg.executar(inicio); }
 Transacao::~Transacao() {
     if (aberta) {
@@ -164,6 +183,8 @@ void Transacao::confirmar() {
     aberta = false;
 }
 
+// abro a conexão usando PG_DSN e verifica se a tabela universidade.usuario já existe. Se existir, 
+// retorna a mensagem de que o esquema já está instalado
 Json iniciarPostgres(const Config& cfg) {
     Postgres pg(cfg.exigir("PG_DSN"));
     Transacao tx(pg);

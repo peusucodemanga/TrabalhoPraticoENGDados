@@ -7,8 +7,7 @@
 
 namespace uni {
 
-using std::set;
-using std::unique_ptr;
+using namespace std;
 
 // gerencia a conexão, o esquema, as transações e o CRUD no MongoDB
 class Mongo {

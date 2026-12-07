@@ -15,7 +15,7 @@ namespace uni {
 using namespace std;
 
 Texto lerArquivo(const fs::path& arquivo) {
-    ifstream entrada(arquivo, ios::binary);
+    ifstream entrada(arquivo, ifstream::binary);
     if (!entrada) throw runtime_error("Não foi possível ler " + paraUtf8(arquivo));
     ostringstream dados;
     dados << entrada.rdbuf();
@@ -26,7 +26,7 @@ Texto lerArquivo(const fs::path& arquivo) {
 }
 
 void gravarArquivo(const fs::path& arquivo, const Texto& dados) {
-    ofstream saida(arquivo, ios::binary | ios::trunc);
+    ofstream saida(arquivo, ofstream::binary | ofstream::trunc);
     saida << dados;
     saida.close();
     if (!saida) throw runtime_error("Não foi possível gravar " + paraUtf8(arquivo));

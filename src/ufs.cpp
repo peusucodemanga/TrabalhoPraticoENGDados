@@ -50,7 +50,7 @@ class LeitorCsv {
 
 public:
     // Abre o arquivo, se não existir pede pra rodar o baixar-ufs antes
-    explicit LeitorCsv(const fs::path& arquivo) : entrada(arquivo, ios::binary) {
+    explicit LeitorCsv(const fs::path& arquivo) : entrada(arquivo, ifstream::binary) {
         if (!entrada) throw runtime_error("Arquivo ausente: " + paraUtf8(arquivo.filename()) +
                                                 ". Execute baixar-ufs");
     }
@@ -299,7 +299,7 @@ Json baixarArquivosUfs(const Config& cfg) {
         const auto temp = pasta / caminho(arquivo.nome + ".part");
         const auto destino = pasta / caminho(arquivo.nome + ".csv");
         try {
-            ofstream saida(temp, ios::binary | ios::trunc);
+            ofstream saida(temp, ofstream::binary | ofstream::trunc);
             if (!saida) throw runtime_error("Não foi possível escrever na pasta de dados");
             curl_easy_setopt(requisicao, CURLOPT_URL, arquivo.endereco.c_str());
             curl_easy_setopt(requisicao, CURLOPT_WRITEDATA, &saida);

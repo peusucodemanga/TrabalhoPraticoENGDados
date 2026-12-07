@@ -5,7 +5,7 @@
 
 namespace uni {
 
-using std::size_t;
+using namespace std;
 
 struct ArquivoUfs {
     Texto nome;

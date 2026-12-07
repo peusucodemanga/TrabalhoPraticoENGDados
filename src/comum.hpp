@@ -9,10 +9,7 @@
 
 namespace uni {
 
-using std::function;
-using std::map;
-using std::string;
-using std::vector;
+using namespace std;
 
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
