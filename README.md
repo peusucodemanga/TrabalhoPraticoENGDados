@@ -34,7 +34,7 @@ O executável usa libpq, o driver MongoDB C 2.x e libbson, nlohmann/json, libcur
 
 ## Configurar o ambiente
 
-Use PostgreSQL, MongoDB em réplica e Apache Hop 2.20 com Java 21. Para o ambiente local, copie `.env.exemplo` para `.env` e suba os bancos com `docker compose up -d --wait`. Também é possível apontar o `.env` para bancos já existentes.
+Use PostgreSQL, MongoDB em réplica e Apache Hop 2.20 com Java 21. Para o ambiente local, copie `.env.exemplo` para `.env` e suba os bancos com `docker compose up -d --wait`. Também é possível apontar o `.env` para bancos já existentes. Para executar na AWS, siga a [configuração do RDS e do Atlas](docs/aws.md).
 
 Configure `HOP_HOME` para a pasta que contém `hop-run.bat` ou `hop-run.sh`. Se o Java 21 estiver em uma instalação separada, ajuste `HOP_JAVA_HOME`. Execute a aplicação sempre a partir da raiz do projeto, onde ficam `dados/`, `sql/` e `hop/`.
 
@@ -49,7 +49,7 @@ Em PowerShell, execute os comandos a seguir. No MSYS2, use `./build/universidade
 .\build\universidade.exe etl
 ~~~
 
-Rode `iniciar-mongo` logo depois de `iniciar-pg` para que a primeira cópia inclua os dados do dump antes que o CRUD faça alterações. As inicializações preservam dados existentes. Os CSVs oficiais acompanham o pacote ZIP, mas não são versionados no Git. Em um clone novo, execute `baixar-ufs` antes de `etl`.
+Rode `iniciar-mongo` logo depois de `iniciar-pg` para que a primeira cópia inclua os dados do dump antes que o CRUD faça alterações. As inicializações preservam dados existentes. Os CSVs oficiais acompanham o pacote. Para atualizá-los, execute `baixar-ufs`.
 
 ## Usar o CRUD
 
