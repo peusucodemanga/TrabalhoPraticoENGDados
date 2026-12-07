@@ -18,5 +18,6 @@ vector<ArquivoUfs> listarArquivosUfs();
 Json baixarArquivosUfs(const Config& cfg);
 size_t lerLinhasUfs(const Config& cfg, const ArquivoUfs& arquivo,
                    const function<void(size_t, const Json&)>& receber);
+Texto assinaturaArquivosUfs(const Config& cfg);
 
 } // namespace uni

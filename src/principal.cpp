@@ -32,6 +32,7 @@ public:
     }
 };
 
+// Função de ajuda ao tentar digitar algo errado
 static void mostrarAjuda() {
     cout <<
         "Universidade | CRUD e integração acadêmica\n"
@@ -50,17 +51,23 @@ static void mostrarAjuda() {
         "                [--chave JSON|@arquivo] [--dados JSON|@arquivo] [--limite N]\n";
 }
 
+// Função para ler quando mandamos diretórios
 static Json lerObjeto(const Texto& entrada, const fs::path& raiz) {
+    // Se começar com @, então estamos tratando de um objeto, então lemos a partir da raiz dele
     auto objeto = Json::parse(entrada.starts_with('@') ? lerArquivo(raiz / caminho(entrada.substr(1))) : entrada);
     if (!objeto.is_object()) throw runtime_error("Informe um objeto JSON");
     return objeto;
 }
 
+// Função para ler as operações que iremos realizar no banco
 static Operacao lerOperacao(const Lista& args, const fs::path& raiz) {
+    // Map para mapear as tabelas crud de cada tipo de banco, servindo como operadores
     static const map<Texto, Lista> tabelasCrud{
         {"pg", {"usuario", "professor", "leciona", "turma"}},
         {"mongo", {"usuario", "estudante", "vinculo", "curso"}}
     };
+
+    // Lista de ações que podemos realizar no nosso banco
     static const Lista acoes{"inserir", "ler", "listar", "atualizar", "excluir"};
     if (args.size() < 4) throw runtime_error("Informe banco, tabela e operação no CRUD");
     const auto banco = tabelasCrud.find(args[1]);
@@ -100,13 +107,13 @@ static Json executarAplicacao(const Lista& args, const Config& cfg, const Modelo
     if (args.size() != 1) throw runtime_error("Este comando não aceita argumentos extras");
     if (comando == "iniciar-pg") return iniciarPostgres(cfg);
     if (comando == "iniciar-mongo") return iniciarMongo(cfg, modelo);
-    if (comando == "iniciar-dw") return iniciarDw(cfg);
-    if (comando == "demonstrar") return demonstrarCrud(cfg, modelo);
-    if (comando == "baixar-ufs") return baixarArquivosUfs(cfg);
+    if (comando == "iniciar-dw") return iniciarDw(cfg); // Instalar nosso dataware house
+    if (comando == "demonstrar") return demonstrarCrud(cfg, modelo); 
+    if (comando == "baixar-ufs") return baixarArquivosUfs(cfg); // Baixar os dados csv do site da ufs
     if (comando == "preparar-fontes") return prepararFontes(cfg, modelo);
-    if (comando == "etl") return executarEtl(cfg, modelo);
-    if (comando == "conferir-dw") return conferirDw(cfg);
-    if (comando == "interface-hop") return exibirInterfaceHop(cfg);
+    if (comando == "etl") return executarEtl(cfg, modelo); // Comando para executar o ETL
+    if (comando == "conferir-dw") return conferirDw(cfg); // Conferir as contagens
+    if (comando == "interface-hop") return exibirInterfaceHop(cfg); // Abrir o Apache Hop para vermos a pipeline
     throw runtime_error("Comando desconhecido: " + comando);
 }
 

@@ -1,0 +1,25 @@
+FROM ubuntu:24.04
+
+ARG DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential ca-certificates cmake git libcurl4-openssl-dev libicu-dev libpq-dev libssl-dev \
+    nlohmann-json3-dev pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+
+ARG MONGO_C_DRIVER_VERSION=2.5.10
+RUN git clone --depth 1 --branch "${MONGO_C_DRIVER_VERSION}" \
+        https://github.com/mongodb/mongo-c-driver.git /tmp/mongo-c-driver \
+    && cmake -S /tmp/mongo-c-driver -B /tmp/mongo-c-driver/build \
+        -DCMAKE_BUILD_TYPE=Release -DENABLE_TESTS=OFF -DENABLE_EXAMPLES=OFF \
+        -DENABLE_MONGOC=ON \
+    && cmake --build /tmp/mongo-c-driver/build --parallel 2 \
+    && cmake --install /tmp/mongo-c-driver/build \
+    && ldconfig \
+    && rm -rf /tmp/mongo-c-driver
+
+# Java para executar o Apache Hop (a pasta do Hop é montada pelo compose.dev.yaml)
+RUN apt-get update && apt-get install -y --no-install-recommends openjdk-21-jre-headless \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+CMD ["sleep", "infinity"]

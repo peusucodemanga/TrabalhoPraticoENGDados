@@ -5,7 +5,7 @@ services:
       POSTGRES_PASSWORD: universidade-local
       POSTGRES_DB: universidade
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${PG_PORT:-5432}:5432"
     volumes:
       - postgres:/var/lib/postgresql/data
       - ./sql/00_banco_local.sql:/docker-entrypoint-initdb.d/00_banco_local.sql:ro

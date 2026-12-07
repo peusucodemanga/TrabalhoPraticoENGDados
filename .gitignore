@@ -5,3 +5,4 @@ dados/*.csv
 dados/*.part
 *.log
 *.pem
+.hop/

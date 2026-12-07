@@ -87,3 +87,39 @@ Para somar matrículas uma vez por turma, consulte `dw.v_turma`. A `dw.fato_turm
 - [Manifesto dos CSVs oficiais](dados/manifesto.json)
 
 As funções próprias do projeto usam nomes em português em lower camel case, como `executarCrud`, `conferirReferencias` e `prepararFontes`. Os nomes SQL seguem o dump e os nomes dos arquivos Hop seguem o fluxo de carga.
+
+---
+
+## Notas do ambiente local
+
+# Ambiente de desenvolvimento
+
+O projeto usa C++20, PostgreSQL 17 e MongoDB 8. O `compose.yaml` inicia os bancos; `compose.dev.yaml` acrescenta um contêiner com CMake, libpq, nlohmann/json e MongoDB C Driver 2.5.10 para compilar a aplicação.
+
+## Primeira execução
+
+No diretório do repositório, com Docker Desktop aberto:
+
+```powershell
+Copy-Item .env.exemplo .env
+docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+docker compose -f compose.yaml -f compose.dev.yaml exec dev cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+docker compose -f compose.yaml -f compose.dev.yaml exec dev cmake --build build --parallel
+docker compose -f compose.yaml -f compose.dev.yaml exec dev ./build/universidade iniciar-pg
+docker compose -f compose.yaml -f compose.dev.yaml exec dev ./build/universidade iniciar-mongo
+docker compose -f compose.yaml -f compose.dev.yaml exec dev ./build/universidade demonstrar
+```
+
+O arquivo `.env` contém os endereços para execução a partir do Windows. Dentro do contêiner `dev`, o Compose define os endereços internos dos bancos. O diretório `build/` e o `.env` não são versionados.
+
+Se a porta 5432 estiver indisponível no Windows, acrescente `PG_PORT=15432` ao `.env` e troque `localhost:5432` por `localhost:15432` em `PG_DSN`.
+
+## Uso diário
+
+```powershell
+docker compose -f compose.yaml -f compose.dev.yaml up -d
+docker compose -f compose.yaml -f compose.dev.yaml exec dev cmake --build build --parallel
+docker compose -f compose.yaml -f compose.dev.yaml exec dev ./build/universidade --help
+```
+
+Para parar os serviços, execute `docker compose -f compose.yaml -f compose.dev.yaml down`. Os dados permanecem nos volumes do Docker entre reinicializações.

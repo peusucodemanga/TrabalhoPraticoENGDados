@@ -1,0 +1,24 @@
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      # Pasta do Apache Hop no seu computador (defina HOP_HOST_HOME no .env)
+      - ${HOP_HOST_HOME:-./.hop}:/opt/hop
+    environment:
+      HOP_HOME: /opt/hop
+      HOP_JAVA_HOME: /usr/lib/jvm/java-21-openjdk-amd64
+      PG_DSN: postgresql://postgres:universidade-local@postgres:5432/universidade
+      MONGO_URI: mongodb://mongo:27017/?replicaSet=rs0&directConnection=true
+      MONGO_DB: universidade
+      DW_DSN: postgresql://universidade_etl:integracao-local@postgres:5432/universidade_dw
+      DW_ADMIN_DSN: postgresql://postgres:universidade-local@postgres:5432/universidade_dw
+      DW_ETL_PASSWORD: integracao-local
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
